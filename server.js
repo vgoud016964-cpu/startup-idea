@@ -133,6 +133,16 @@ app.post('/api/login', async (req, res) => {
   }
 });
 
+app.get('/api/catalog', requireAuth, async (req, res) => {
+  try {
+    const adminRecord = await UserData.findOne({ email: ADMIN_EMAIL });
+    res.status(200).json({ items: adminRecord?.data?.catalog || [] });
+  } catch (error) {
+    console.error(error);
+    res.status(500).json({ message: 'Failed to fetch catalog.' });
+  }
+});
+
 app.post('/api/get-data', requireAuth, async (req, res) => {
   try {
     const userData = await UserData.findOne({ email: req.user.email });
@@ -159,13 +169,13 @@ app.post('/api/save-data', requireAuth, async (req, res) => {
   }
 });
 
-app.post('/api/upload', requireAuth, upload.single('image'), async (req, res) => {
+app.post('/api/upload', requireAdmin, upload.single('image'), async (req, res) => {
   try {
     if (!req.file) return res.status(400).json({ message: 'No image file provided.' });
     const b64 = Buffer.from(req.file.buffer).toString('base64');
     const dataURI = `data:${req.file.mimetype};base64,${b64}`;
 
-    const result = await cloudinary.uploader.upload(dataURI, { folder: 'solocare_orders' });
+    const result = await cloudinary.uploader.upload(dataURI, { folder: 'solocare_catalog' });
     res.status(200).json({ url: result.secure_url });
   } catch (error) {
     console.error(error);
@@ -173,12 +183,12 @@ app.post('/api/upload', requireAuth, upload.single('image'), async (req, res) =>
   }
 });
 
-// --- ADMIN ENDPOINTS ---
 app.get('/api/admin/overview', requireAdmin, async (req, res) => {
   try {
     const users = await User.find({}, { password: 0 }).sort({ createdAt: -1 });
     const allData = await UserData.find({});
     const dataMap = new Map(allData.map(d => [d.email, d.data || {}]));
+    const adminData = dataMap.get(ADMIN_EMAIL) || {};
 
     const customers = users
       .filter(u => u.email !== ADMIN_EMAIL)
@@ -188,18 +198,37 @@ app.get('/api/admin/overview', requireAdmin, async (req, res) => {
           name: u.name,
           email: u.email,
           createdAt: u.createdAt,
+          contactName: d.contactName || '',
           contactPhone: d.contactPhone || '',
           lastLocation: d.lastLocation || null,
-          orders: d.orders || d.groceries || [],
+          orders: d.orders || [],
           serviceRequests: d.serviceRequests || [],
           messages: d.messages || []
         };
       });
 
-    res.status(200).json({ customers });
+    res.status(200).json({ customers, catalog: adminData.catalog || [] });
   } catch (error) {
     console.error(error);
     res.status(500).json({ message: 'Failed to load admin data.' });
+  }
+});
+
+app.post('/api/admin/catalog', requireAdmin, async (req, res) => {
+  try {
+    const { catalog } = req.body;
+    const record = await UserData.findOne({ email: ADMIN_EMAIL });
+    const current = record?.data || {};
+    current.catalog = catalog || [];
+    await UserData.findOneAndUpdate(
+      { email: ADMIN_EMAIL },
+      { data: current },
+      { upsert: true, new: true }
+    );
+    res.status(200).json({ message: 'Catalog updated' });
+  } catch (error) {
+    console.error(error);
+    res.status(500).json({ message: 'Failed to update catalog.' });
   }
 });
 
