@@ -194,7 +194,7 @@ app.post('/api/upload', requireAuth, upload.single('image'), async (req, res) =>
 
 setInterval(async () => {
   try {
-    const now = new Date();
+    const now = new Date(new Date().toLocaleString('en-US', { timeZone: 'Asia/Kolkata' }));
     const hh = String(now.getHours()).padStart(2, '0');
     const mm = String(now.getMinutes()).padStart(2, '0');
     const currentTime = `${hh}:${mm}`;
