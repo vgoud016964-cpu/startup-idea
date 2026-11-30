@@ -5,9 +5,13 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>SOLOCARE | Your Everyday Companion</title>
 <link rel="icon" type="image/png" href="logo.png">
+<link rel="manifest" href="manifest.json">
+<meta name="theme-color" content="#4F46E5">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Manrope:wght@600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" crossorigin=""/>
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" crossorigin=""></script>
 <style>
 :root {
   --primary: #4F46E5;
@@ -247,8 +251,8 @@ h1, h2, h3, .logo-text { font-family: 'Manrope', sans-serif; }
 .item:last-child { border-bottom: none; }
 
 .grocery-item { display: flex; align-items: center; gap: 16px; padding: 16px 0; border-bottom: 1px solid var(--border); }
-.grocery-img { width: 50px; height: 50px; border-radius: 8px; object-fit: cover; border: 1px solid var(--border); }
-.grocery-img-placeholder { width: 50px; height: 50px; border-radius: 8px; background: var(--bg-color); display: grid; place-items: center; font-size: 20px; border: 1px dashed var(--border); }
+.grocery-img { width: 56px; height: 56px; border-radius: 10px; object-fit: cover; border: 1px solid var(--border); }
+.grocery-img-placeholder { width: 56px; height: 56px; border-radius: 10px; background: var(--bg-color); display: grid; place-items: center; font-size: 22px; border: 1px dashed var(--border); }
 .grocery-content { flex: 1; display: flex; align-items: center; gap: 12px; }
 
 .chatbox { max-height: 280px; overflow-y: auto; display: flex; flex-direction: column; gap: 10px; padding: 16px; background: var(--bg-color); border: 1px solid var(--border); border-radius: 12px; margin-bottom: 12px; }
@@ -257,6 +261,8 @@ h1, h2, h3, .logo-text { font-family: 'Manrope', sans-serif; }
 
 .status-pill { display: inline-block; padding: 4px 10px; border-radius: 999px; font-size: 12px; font-weight: 700; background: var(--primary-light); color: var(--primary); }
 .status-pill.done { background: #ECFDF5; color: #059669; }
+
+.gps-map { width: 100%; height: 280px; border-radius: 12px; border: 1px solid var(--border); margin-top: 16px; z-index: 1; }
 
 footer { text-align: center; color: var(--text-muted); font-size: 13px; padding: 40px 0 20px; font-weight: 500; }
 
@@ -381,6 +387,7 @@ footer { text-align: center; color: var(--text-muted); font-size: 13px; padding:
     <button data-page="adminOrders" onclick="showPage('adminOrders',this)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="21" r="1"/><circle cx="20" cy="21" r="1"/><path d="M1 1h4l2.68 13.39a2 2 0 0 0 2 1.61h9.72a2 2 0 0 0 2-1.61L23 6H6"/></svg>Orders</button>
     <button data-page="adminServices" onclick="showPage('adminServices',this)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94l-3.76 3.76z"/></svg>Services</button>
     <button data-page="adminMessages" onclick="showPage('adminMessages',this)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>Messaging</button>
+    <button data-page="adminGps" onclick="showPage('adminGps',this)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"/><circle cx="12" cy="10" r="3"/></svg>GPS</button>
    </nav>
   </div>
 
@@ -425,6 +432,17 @@ footer { text-align: center; color: var(--text-muted); font-size: 13px; padding:
   <section class="page" id="adminOrders">
    <div class="panel">
     <h3>Orders</h3>
+    <div class="field"><label>Item name</label><input id="adminCatalogName" placeholder="Milk, rice, vegetables..."></div>
+    <div class="field">
+      <label>Item image</label>
+      <input type="file" id="adminCatalogImage" accept="image/*" onchange="previewAdminCatalogImage(event)">
+      <div id="adminCatalogPreview" style="margin-top:10px;"></div>
+    </div>
+    <button class="action" id="addCatalogBtn" onclick="addCatalogItem()">+ ADD ORDER</button>
+    <div id="adminCatalogList" style="margin-top:16px;"></div>
+   </div>
+   <div class="panel">
+    <h3>Customer Orders</h3>
     <div id="adminOrdersList"></div>
    </div>
   </section>
@@ -449,6 +467,15 @@ footer { text-align: center; color: var(--text-muted); font-size: 13px; padding:
    </div>
   </section>
 
+  <section class="page" id="adminGps">
+   <div class="panel">
+    <h3>Visitors GPS Location</h3>
+    <button class="action" onclick="loadAdminOverview()">🔄 REFRESH VISITORS GPS</button>
+    <div id="adminGpsMap" class="gps-map hidden"></div>
+    <div id="adminGpsList" style="margin-top:16px;"></div>
+   </div>
+  </section>
+
   <!-- CUSTOMER PAGES -->
   <section class="page" id="home">
    <div class="welcome">
@@ -459,28 +486,25 @@ footer { text-align: center; color: var(--text-muted); font-size: 13px; padding:
     <button onclick="emergency()">SOS HELP</button>
    </div>
    <div class="stats">
-    <div class="stat"><small>Open orders</small><h2 id="custOrderStat">0</h2></div>
+    <div class="stat"><small>Available items</small><h2 id="custCatalogStat">0</h2></div>
+    <div class="stat"><small>My orders</small><h2 id="custOrderStat">0</h2></div>
     <div class="stat"><small>Service requests</small><h2 id="custServiceStat">0</h2></div>
-    <div class="stat"><small>Messages</small><h2 id="custMsgStat">0</h2></div>
     <div class="stat"><small>GPS status</small><h2 id="custGpsStat">Ready</h2></div>
    </div>
    <div class="cards">
-    <div class="card" onclick="showPage('orders')"><div class="card-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="21" r="1"/><circle cx="20" cy="21" r="1"/><path d="M1 1h4l2.68 13.39a2 2 0 0 0 2 1.61h9.72a2 2 0 0 0 2-1.61L23 6H6"/></svg></div><h3>Orders</h3><p>Add items with optional photo and track status.</p><a>Open Orders</a></div>
+    <div class="card" onclick="showPage('orders')"><div class="card-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="21" r="1"/><circle cx="20" cy="21" r="1"/><path d="M1 1h4l2.68 13.39a2 2 0 0 0 2 1.61h9.72a2 2 0 0 0 2-1.61L23 6H6"/></svg></div><h3>Orders</h3><p>View items added by Admin and place your order.</p><a>Open Orders</a></div>
     <div class="card" onclick="showPage('services')"><div class="card-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94l-3.76 3.76z"/></svg></div><h3>Services</h3><p>Request Electrician, Plumber, Cleaning, or Laundry.</p><a>Open Services</a></div>
-    <div class="card" onclick="showPage('messages')"><div class="card-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg></div><h3>Messages</h3><p>Message support directly.</p><a>Open Messages</a></div>
+    <div class="card" onclick="showPage('messages')"><div class="card-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg></div><h3>Messages</h3><p>Message Admin directly.</p><a>Open Messages</a></div>
    </div>
   </section>
 
   <section class="page" id="orders">
    <div class="panel">
-    <h3>Orders</h3>
-    <div class="field"><label>Item name</label><input id="groceryInput" placeholder="Milk, rice, vegetables..."></div>
-    <div class="field">
-      <label>Item image</label>
-      <input type="file" id="groceryImage" accept="image/*" onchange="previewGroceryImage(event)">
-      <div id="groceryImagePreview" style="margin-top:10px;"></div>
-    </div>
-    <button class="action" id="addGroceryBtn" onclick="addOrder()">+ ADD ORDER</button>
+    <h3>Available Items</h3>
+    <div id="visitorCatalogList"></div>
+   </div>
+   <div class="panel">
+    <h3>My Orders</h3>
     <div id="groceryList"></div>
    </div>
   </section>
@@ -510,8 +534,11 @@ footer { text-align: center; color: var(--text-muted); font-size: 13px; padding:
   <section class="page" id="location">
    <div class="panel">
     <h3>My Current Location</h3>
-    <button class="action" onclick="getLocation()">📍 GET MY LOCATION</button>
+    <p>For highest accuracy, open on a mobile phone with GPS/Location enabled.</p>
+    <button class="action" id="gpsStartBtn" onclick="startLiveGps()">📍 GET MY LOCATION</button>
+    <button class="action secondary hidden" id="gpsStopBtn" onclick="stopLiveGps()">⏹ STOP GPS</button>
     <div class="result" id="locationResult">Location has not been requested.</div>
+    <div id="visitorGpsMap" class="gps-map hidden"></div>
    </div>
   </section>
 
@@ -525,6 +552,11 @@ footer { text-align: center; color: var(--text-muted); font-size: 13px; padding:
      <button class="action" onclick="saveContact()">SAVE CONTACT</button>
      <div class="result" id="contactResult">No contact saved.</div>
     </div>
+   </div>
+   <div class="panel">
+    <h3>Push Notifications</h3>
+    <button class="action" id="pushEnableBtn" onclick="enableRealPush()">🔔 ENABLE NOTIFICATIONS</button>
+    <div class="result" id="pushStatus">Real push notifications not enabled yet.</div>
    </div>
    <div class="panel">
     <h3>Account</h3>
@@ -546,10 +578,70 @@ let authToken = "";
 let isAdminUser = false;
 let currentData = {};
 let adminCustomers = [];
-let selectedGroceryFile = null;
+let adminCatalog = [];
+let selectedCatalogFile = null;
+let gpsWatchId = null;
+let bestAccuracy = Infinity;
+let lastSavedGpsTs = 0;
+let visitorMap = null;
+let visitorMarker = null;
+let visitorAccuracyCircle = null;
+let adminMap = null;
+let adminMarkers = [];
+let swRegistration = null;
 const API_URL = "https://solocare-api.onrender.com";
 
 fetch(`${API_URL}/api/health`, { cache: "no-store" }).catch(() => {});
+
+if ("serviceWorker" in navigator) {
+  window.addEventListener("load", async () => {
+    try {
+      swRegistration = await navigator.serviceWorker.register("./sw.js");
+    } catch {
+      console.error("Service worker registration failed");
+    }
+  });
+}
+
+function urlBase64ToUint8Array(base64String) {
+  const padding = "=".repeat((4 - (base64String.length % 4)) % 4);
+  const base64 = (base64String + padding).replace(/-/g, "+").replace(/_/g, "/");
+  const rawData = atob(base64);
+  const outputArray = new Uint8Array(rawData.length);
+  for (let i = 0; i < rawData.length; ++i) outputArray[i] = rawData.charCodeAt(i);
+  return outputArray;
+}
+
+async function enableRealPush() {
+  if (!authToken) return;
+  if (!("Notification" in window) || !("serviceWorker" in navigator) || !("PushManager" in window)) {
+    $("pushStatus").textContent = "Push notifications are not supported in this browser.";
+    return;
+  }
+  const permission = await Notification.requestPermission();
+  if (permission !== "granted") {
+    $("pushStatus").textContent = "Notification permission denied.";
+    return;
+  }
+  try {
+    const reg = swRegistration || await navigator.serviceWorker.ready;
+    const keyRes = await fetch(`${API_URL}/api/vapid-public-key`);
+    const { publicKey } = await keyRes.json();
+    const existingSub = await reg.pushManager.getSubscription();
+    const subscription = existingSub || await reg.pushManager.subscribe({
+      userVisibleOnly: true,
+      applicationServerKey: urlBase64ToUint8Array(publicKey)
+    });
+    await fetch(`${API_URL}/api/push-subscribe`, {
+      method: "POST",
+      headers: authHeaders(),
+      body: JSON.stringify({ subscription })
+    });
+    $("pushStatus").textContent = "Real background push notifications are active.";
+  } catch {
+    $("pushStatus").textContent = "Failed to activate push subscription.";
+  }
+}
 
 function authHeaders() {
   return {
@@ -585,6 +677,18 @@ async function fetchUserData() {
   }
 }
 
+async function fetchSharedCatalog() {
+  try {
+    const res = await fetch(`${API_URL}/api/catalog`, { headers: authHeaders() });
+    if (res.ok) {
+      const payload = await res.json();
+      adminCatalog = payload.items || [];
+    }
+  } catch {
+    console.error("Failed to fetch catalog");
+  }
+}
+
 async function saveData() {
   if (!authToken) return;
   try {
@@ -600,10 +704,22 @@ async function saveData() {
 }
 
 function getData() {
-  currentData.orders = currentData.orders || currentData.groceries || [];
+  currentData.orders = currentData.orders || [];
   currentData.serviceRequests = currentData.serviceRequests || [];
   currentData.messages = currentData.messages || [];
   return currentData;
+}
+
+function notifyTrustedNumber(text, phoneOverride) {
+  const d = getData();
+  const phone = phoneOverride || d.contactPhone;
+  if (!phone) return;
+  const digits = phone.replace(/[^\d]/g, "");
+  if (digits.length >= 10) {
+    window.open("https://wa.me/" + digits + "?text=" + encodeURIComponent(text), "_blank", "noopener");
+  } else {
+    window.location.href = "sms:" + encodeURIComponent(phone) + "?body=" + encodeURIComponent(text);
+  }
 }
 
 function showError(message){ $("authError").textContent=message; $("authError").classList.remove("hidden"); }
@@ -709,7 +825,7 @@ async function openDashboard(name){
    await loadAdminOverview();
    showPage("adminCustomers");
  } else {
-   await fetchUserData();
+   await Promise.all([fetchUserData(), fetchSharedCatalog()]);
    loadData();
    updateCustomerStats();
    showPage("home");
@@ -727,7 +843,8 @@ async function openDashboard(name){
 })();
 
 function logout(){
- currentEmail=""; authToken=""; isAdminUser=false; currentData={}; adminCustomers=[];
+ stopLiveGps();
+ currentEmail=""; authToken=""; isAdminUser=false; currentData={}; adminCustomers=[]; adminCatalog=[];
  localStorage.removeItem("solocare_token");
  localStorage.removeItem("solocare_name");
  $("dashboard").style.display="none";
@@ -737,7 +854,7 @@ function logout(){
 }
 
 function showPage(id,button){
- const adminPages = ["adminCustomers", "adminOrders", "adminServices", "adminMessages"];
+ const adminPages = ["adminCustomers", "adminOrders", "adminServices", "adminMessages", "adminGps"];
  const customerPages = ["home", "orders", "services", "messages", "location"];
  if (!isAdminUser && adminPages.includes(id)) id = "home";
  if (isAdminUser && customerPages.includes(id)) id = "adminCustomers";
@@ -757,6 +874,7 @@ function showPage(id,button){
    adminOrders:"Orders",
    adminServices:"Services",
    adminMessages:"Messaging",
+   adminGps:"Visitors GPS Location",
    home:"Your Dashboard",
    orders:"Orders",
    services:"Services",
@@ -765,6 +883,8 @@ function showPage(id,button){
    more:"Settings & Profile"
  };
  $("pageTitle").textContent=titles[id]||"SOLOCARE";
+ if (id === "adminGps" && adminMap) setTimeout(() => adminMap.invalidateSize(), 150);
+ if (id === "location" && visitorMap) setTimeout(() => visitorMap.invalidateSize(), 150);
  window.scrollTo(0,0);
 }
 
@@ -778,6 +898,7 @@ async function loadAdminOverview() {
     if (!res.ok) return;
     const payload = await res.json();
     adminCustomers = payload.customers || [];
+    adminCatalog = payload.catalog || [];
     renderAdminAll();
   } catch {
     console.error("Failed to load admin overview");
@@ -795,10 +916,121 @@ function renderAdminAll() {
   $("admStatMessages").textContent = totalMessages;
 
   renderAdminCustomers();
+  renderAdminCatalog();
   renderAdminOrders();
   renderAdminServices();
   renderAdminCustomerSelect();
   renderAdminChat();
+  renderAdminGps();
+}
+
+function previewAdminCatalogImage(event) {
+  const file = event.target.files[0];
+  const preview = $("adminCatalogPreview");
+  preview.replaceChildren();
+  selectedCatalogFile = null;
+
+  if (!file) return;
+  if (file.size > 2 * 1024 * 1024) {
+    alert("Please choose an image smaller than 2MB.");
+    event.target.value = "";
+    return;
+  }
+
+  selectedCatalogFile = file;
+  const img = document.createElement("img");
+  img.src = URL.createObjectURL(file);
+  img.style.width = "80px"; img.style.height = "80px";
+  img.style.objectFit = "cover"; img.style.borderRadius = "8px";
+  img.style.border = "1px solid var(--border)";
+  preview.appendChild(img);
+}
+
+async function addCatalogItem() {
+  if (!isAdminUser) return;
+  const name = $("adminCatalogName").value.trim();
+  if (!name) { alert("Please enter an item name."); return; }
+
+  const btn = $("addCatalogBtn");
+  btn.disabled = true;
+
+  let imageUrl = "";
+  if (selectedCatalogFile) {
+    try {
+      const formData = new FormData();
+      formData.append("image", selectedCatalogFile);
+      const res = await fetch(`${API_URL}/api/upload`, {
+        method: "POST",
+        headers: { "Authorization": "Bearer " + authToken },
+        body: formData
+      });
+      if (res.ok) {
+        const uploaded = await res.json();
+        imageUrl = uploaded.url || "";
+      } else {
+        alert("Image upload failed; saving item without image.");
+      }
+    } catch {
+      alert("Image upload failed; saving item without image.");
+    }
+  }
+
+  adminCatalog.push({ name, image: imageUrl });
+  await fetch(`${API_URL}/api/admin/catalog`, {
+    method: "POST",
+    headers: authHeaders(),
+    body: JSON.stringify({ catalog: adminCatalog })
+  });
+
+  $("adminCatalogName").value = "";
+  $("adminCatalogImage").value = "";
+  $("adminCatalogPreview").replaceChildren();
+  selectedCatalogFile = null;
+  btn.disabled = false;
+  renderAdminCatalog();
+}
+
+function renderAdminCatalog() {
+  const list = $("adminCatalogList");
+  list.replaceChildren();
+  if (!adminCatalog.length) {
+    list.innerHTML = "<p style='color:var(--text-muted);font-size:14px;'>No items uploaded yet.</p>";
+    return;
+  }
+  adminCatalog.forEach((item, idx) => {
+    const div = document.createElement("div");
+    div.className = "grocery-item";
+    if (item.image) {
+      const img = document.createElement("img");
+      img.src = item.image;
+      img.className = "grocery-img";
+      div.appendChild(img);
+    } else {
+      const ph = document.createElement("div");
+      ph.className = "grocery-img-placeholder";
+      ph.textContent = "🛒";
+      div.appendChild(ph);
+    }
+    const content = document.createElement("div");
+    content.className = "grocery-content";
+    content.innerHTML = `<strong>${item.name}</strong>`;
+    div.appendChild(content);
+
+    const del = document.createElement("button");
+    del.className = "action danger";
+    del.textContent = "Remove";
+    del.onclick = async () => {
+      adminCatalog.splice(idx, 1);
+      await fetch(`${API_URL}/api/admin/catalog`, {
+        method: "POST",
+        headers: authHeaders(),
+        body: JSON.stringify({ catalog: adminCatalog })
+      });
+      renderAdminCatalog();
+    };
+    div.appendChild(del);
+    list.appendChild(div);
+  });
 }
 
 function renderAdminCustomers() {
@@ -812,7 +1044,7 @@ function renderAdminCustomers() {
     const div = document.createElement("div");
     div.className = "item";
     const info = document.createElement("div");
-    info.innerHTML = `<strong>${c.name}</strong><br><small style="color:var(--text-muted)">${c.email}${c.contactPhone ? " · " + c.contactPhone : ""}</small>`;
+    info.innerHTML = `<strong>${c.name}</strong><br><small style="color:var(--text-muted)">${c.email}${c.contactPhone ? " · Trusted: " + c.contactPhone : ""}</small>`;
 
     const actions = document.createElement("div");
     const msgBtn = document.createElement("button");
@@ -889,7 +1121,7 @@ function renderAdminOrders() {
     });
   });
 
-  if (count === 0) list.innerHTML = "<p>No orders yet.</p>";
+  if (count === 0) list.innerHTML = "<p>No customer orders yet.</p>";
 }
 
 function renderAdminServices() {
@@ -923,6 +1155,63 @@ function renderAdminServices() {
   });
 
   if (count === 0) list.innerHTML = "<p>No service requests yet.</p>";
+}
+
+function renderAdminGps() {
+  const list = $("adminGpsList");
+  const mapEl = $("adminGpsMap");
+  list.replaceChildren();
+  const withGps = adminCustomers.filter(c => c.lastLocation && c.lastLocation.lat);
+  if (!withGps.length) {
+    mapEl.classList.add("hidden");
+    list.innerHTML = "<p style='color:var(--text-muted);font-size:14px;'>No visitor GPS location shared yet.</p>";
+    return;
+  }
+
+  if (window.L) {
+    mapEl.classList.remove("hidden");
+    const first = withGps[0].lastLocation;
+    if (!adminMap) {
+      adminMap = L.map("adminGpsMap").setView([first.lat, first.lon], 15);
+      L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png", {
+        maxZoom: 19,
+        attribution: "© OpenStreetMap"
+      }).addTo(adminMap);
+    }
+    adminMarkers.forEach(m => m.remove());
+    adminMarkers = [];
+    const bounds = [];
+    withGps.forEach(c => {
+      const { lat, lon } = c.lastLocation;
+      const marker = L.marker([lat, lon]).addTo(adminMap).bindPopup(`<strong>${c.name}</strong><br>${c.email}`);
+      adminMarkers.push(marker);
+      bounds.push([lat, lon]);
+    });
+    if (bounds.length === 1) adminMap.setView(bounds[0], 16);
+    else if (bounds.length > 1) adminMap.fitBounds(bounds, { padding: [30, 30] });
+    setTimeout(() => adminMap.invalidateSize(), 150);
+  }
+
+  withGps.forEach(c => {
+    const div = document.createElement("div");
+    div.className = "item";
+    const { lat, lon, accuracy, updatedAt } = c.lastLocation;
+    const mapUrl = `https://maps.google.com/?q=${lat},${lon}`;
+    const accText = accuracy ? ` · Accuracy: ±${Math.round(accuracy)}m` : "";
+    const info = document.createElement("div");
+    info.innerHTML = `<strong>${c.name}</strong> (${c.email})<br><small style="color:var(--text-muted)">Latitude: ${Number(lat).toFixed(6)} | Longitude: ${Number(lon).toFixed(6)}${accText}${updatedAt ? " · " + new Date(updatedAt).toLocaleString() : ""}</small>`;
+
+    const a = document.createElement("a");
+    a.href = mapUrl;
+    a.target = "_blank";
+    a.rel = "noopener";
+    a.className = "action";
+    a.style.textDecoration = "none";
+    a.textContent = "Open Google Maps";
+
+    div.append(info, a);
+    list.appendChild(div);
+  });
 }
 
 function renderAdminCustomerSelect() {
@@ -984,111 +1273,146 @@ async function sendAdminMessage() {
 }
 $("adminChatInput").addEventListener("keydown", e => { if (e.key === "Enter") sendAdminMessage(); });
 
-// --- CUSTOMER FUNCTIONS ---
+// --- VISITOR / CUSTOMER FUNCTIONS ---
 function updateCustomerStats() {
   const d = getData();
+  $("custCatalogStat").textContent = adminCatalog.length;
   $("custOrderStat").textContent = d.orders.filter(x => !x.done).length;
   $("custServiceStat").textContent = d.serviceRequests.length;
-  $("custMsgStat").textContent = d.messages.length;
+  if (d.lastLocation?.lat) $("custGpsStat").textContent = "Shared";
 }
 
-function getLocation(){
- const box=$("locationResult");
- if(!navigator.geolocation){box.textContent="Geolocation is not supported.";return}
- box.textContent="Requesting location permission...";
- navigator.geolocation.getCurrentPosition(pos=>{
-  const lat=pos.coords.latitude,lon=pos.coords.longitude;
-  const link="https://maps.google.com/?q="+lat+","+lon;
-  const d = getData();
-  d.lastLocation = { lat, lon, updatedAt: new Date().toISOString() };
-  saveData();
-  $("custGpsStat").textContent = "Updated";
-  box.textContent="Location received. ";
-  const a=document.createElement("a");
-  a.href=link;a.target="_blank";a.rel="noopener";a.textContent="View on Google Maps";
-  a.style.color="#4F46E5"; a.style.fontWeight="700";
-  box.appendChild(document.createElement("br"));
-  box.appendChild(document.createTextNode("Latitude: "+lat.toFixed(5)+" | Longitude: "+lon.toFixed(5)));
-  box.appendChild(document.createElement("br"));
-  box.appendChild(a);
- },()=>{box.textContent="Location unavailable. Check browser permissions."},{enableHighAccuracy:true,timeout:15000});
+function updateVisitorMap(lat, lon, accuracy) {
+  const mapEl = $("visitorGpsMap");
+  if (!window.L) return;
+  mapEl.classList.remove("hidden");
+  if (!visitorMap) {
+    visitorMap = L.map("visitorGpsMap").setView([lat, lon], 17);
+    L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png", {
+      maxZoom: 19,
+      attribution: "© OpenStreetMap"
+    }).addTo(visitorMap);
+    visitorMarker = L.marker([lat, lon]).addTo(visitorMap).bindPopup("Your exact GPS location").openPopup();
+    visitorAccuracyCircle = L.circle([lat, lon], { radius: accuracy || 20, color: "#4F46E5", fillOpacity: 0.15 }).addTo(visitorMap);
+  } else {
+    visitorMap.setView([lat, lon], 17);
+    visitorMarker.setLatLng([lat, lon]);
+    visitorAccuracyCircle.setLatLng([lat, lon]).setRadius(accuracy || 20);
+  }
+  setTimeout(() => visitorMap.invalidateSize(), 150);
 }
 
-function emergency(){
+function startLiveGps() {
+  const box = $("locationResult");
+  if (!navigator.geolocation) {
+    box.textContent = "Geolocation is not supported in this browser.";
+    return;
+  }
+  stopLiveGps();
+  bestAccuracy = Infinity;
+  $("gpsStartBtn").textContent = "🛰 LOCKING GPS...";
+  $("gpsStopBtn").classList.remove("hidden");
+  box.textContent = "Requesting location permission...";
+
+  gpsWatchId = navigator.geolocation.watchPosition(pos => {
+    const lat = pos.coords.latitude;
+    const lon = pos.coords.longitude;
+    const acc = Math.round(pos.coords.accuracy || 0);
+
+    if (acc <= bestAccuracy || Date.now() - lastSavedGpsTs > 15000) {
+      if (acc < bestAccuracy) bestAccuracy = acc;
+      const d = getData();
+      d.lastLocation = { lat, lon, accuracy: acc, updatedAt: new Date().toISOString() };
+      if (Date.now() - lastSavedGpsTs > 4000) {
+        lastSavedGpsTs = Date.now();
+        saveData();
+      }
+      $("custGpsStat").textContent = acc <= 50 ? "Accurate" : "Shared";
+    }
+
+    const link = "https://maps.google.com/?q=" + lat + "," + lon;
+    box.innerHTML = `Location received & shared with Admin (±${acc}m):<br>Latitude: ${lat.toFixed(6)} | Longitude: ${lon.toFixed(6)}<br><a href="${link}" target="_blank" rel="noopener" style="color:#4F46E5;font-weight:700;">View on Google Maps</a>`;
+    updateVisitorMap(lat, lon, acc);
+  }, err => {
+    box.textContent = "Location unavailable (" + err.message + "). Turn ON Device Location / GPS and allow browser permission.";
+    stopLiveGps();
+  }, {
+    enableHighAccuracy: true,
+    maximumAge: 0,
+    timeout: 20000
+  });
+}
+
+function stopLiveGps() {
+  if (gpsWatchId !== null) {
+    navigator.geolocation.clearWatch(gpsWatchId);
+    gpsWatchId = null;
+  }
+  if ($("gpsStartBtn")) $("gpsStartBtn").textContent = "📍 GET MY LOCATION";
+  if ($("gpsStopBtn")) $("gpsStopBtn").classList.add("hidden");
+}
+
+async function emergency(){
  const d=getData();
  if(!d.contactPhone){ alert("Please add a trusted contact in More first."); showPage("more"); return; }
- if(!confirm("Open your messaging app to contact your trusted person?"))return;
+ if(!confirm("Send emergency notification to " + d.contactPhone + "?"))return;
 
- const send=locationText=>{
-  const message="I need assistance. Please contact me. "+locationText;
-  window.location.href="sms:"+encodeURIComponent(d.contactPhone)+"?body="+encodeURIComponent(message);
+ const send=async locationText=>{
+  d.sosTriggeredAt = new Date().toISOString();
+  await saveData();
+  notifyTrustedNumber("SOLOCARE ALERT: I need assistance. Please contact me. " + locationText);
  };
  if(navigator.geolocation){
   navigator.geolocation.getCurrentPosition(pos=>{
-   send("My location: https://maps.google.com/?q="+pos.coords.latitude+","+pos.coords.longitude);
-  },()=>send("I could not share my location."),{timeout:10000});
- }else send("I could not share my location.");
+   const lat=pos.coords.latitude, lon=pos.coords.longitude;
+   d.lastLocation = { lat, lon, accuracy: Math.round(pos.coords.accuracy || 0), updatedAt: new Date().toISOString() };
+   send("My location: https://maps.google.com/?q="+lat+","+lon);
+  },()=>send("Location unavailable."),{enableHighAccuracy:true, maximumAge:0, timeout:15000});
+ }else send("Location unavailable.");
 }
 
-function previewGroceryImage(event) {
-  const file = event.target.files[0];
-  const preview = $("groceryImagePreview");
-  preview.replaceChildren();
-  selectedGroceryFile = null;
-
-  if (!file) return;
-  if (file.size > 2 * 1024 * 1024) {
-    alert("Please choose an image smaller than 2MB.");
-    event.target.value = "";
+function renderVisitorCatalog() {
+  const list = $("visitorCatalogList");
+  list.replaceChildren();
+  if (!adminCatalog.length) {
+    list.innerHTML = "<p style='color:var(--text-muted);font-size:14px;'>No items available yet.</p>";
     return;
   }
+  adminCatalog.forEach(item => {
+    const div = document.createElement("div");
+    div.className = "grocery-item";
 
-  selectedGroceryFile = file;
-  const img = document.createElement("img");
-  img.src = URL.createObjectURL(file);
-  img.style.width = "80px"; img.style.height = "80px";
-  img.style.objectFit = "cover"; img.style.borderRadius = "8px";
-  img.style.border = "1px solid var(--border)";
-  preview.appendChild(img);
-}
+    if (item.image) {
+      const img = document.createElement("img");
+      img.src = item.image;
+      img.className = "grocery-img";
+      div.appendChild(img);
+    } else {
+      const ph = document.createElement("div");
+      ph.className = "grocery-img-placeholder";
+      ph.textContent = "🛒";
+      div.appendChild(ph);
+    }
 
-async function addOrder(){
- const name=$("groceryInput").value.trim();
- if(!name){alert("Please enter an item name.");return}
+    const content = document.createElement("div");
+    content.className = "grocery-content";
+    content.innerHTML = `<strong>${item.name}</strong>`;
+    div.appendChild(content);
 
- const btn = $("addGroceryBtn");
- btn.disabled = true;
-
- let imageUrl = "";
- if (selectedGroceryFile) {
-   try {
-     const formData = new FormData();
-     formData.append("image", selectedGroceryFile);
-     const res = await fetch(`${API_URL}/api/upload`, {
-       method: "POST",
-       headers: { "Authorization": "Bearer " + authToken },
-       body: formData
-     });
-     if (res.ok) {
-       const uploaded = await res.json();
-       imageUrl = uploaded.url || "";
-     } else {
-       alert("Image upload failed; saving order without image.");
-     }
-   } catch {
-     alert("Image upload failed; saving order without image.");
-   }
- }
-
- const d=getData();
- d.orders.push({name, image: imageUrl, done:false});
- await saveData();
-
- $("groceryInput").value=""; $("groceryImage").value="";
- $("groceryImagePreview").replaceChildren(); selectedGroceryFile = null;
- btn.disabled = false;
- renderOrders();
- updateCustomerStats();
+    const orderBtn = document.createElement("button");
+    orderBtn.className = "action";
+    orderBtn.textContent = "+ ORDER";
+    orderBtn.onclick = async () => {
+      const d = getData();
+      d.orders.push({ name: item.name, image: item.image || "", done: false });
+      await saveData();
+      renderOrders();
+      updateCustomerStats();
+      notifyTrustedNumber(`SOLOCARE Order placed: ${item.name}`);
+    };
+    div.appendChild(orderBtn);
+    list.appendChild(div);
+  });
 }
 
 function renderOrders(){
@@ -1106,12 +1430,9 @@ function renderOrders(){
   }
 
   const content=document.createElement("div"); content.className="grocery-content";
-  const label=document.createElement("label"); label.style.display="flex"; label.style.alignItems="center"; label.style.cursor="pointer";
-  const check=document.createElement("input");check.type="checkbox";check.checked=g.done;check.style.marginRight="12px";check.style.transform="scale(1.2)";
-  check.onchange=()=>{ const d=getData();d.orders[i].done=check.checked;saveData();renderOrders();updateCustomerStats(); };
-  label.append(check,document.createTextNode(g.name));
-  if(g.done){ label.style.textDecoration="line-through"; label.style.color="var(--text-muted)"; }
-  content.appendChild(label); div.appendChild(content);
+  const pill = `<span class="status-pill ${g.done ? "done" : ""}">${g.done ? "Completed" : "Open"}</span>`;
+  content.innerHTML = `<strong>${g.name}</strong> ${pill}`;
+  div.appendChild(content);
 
   const btn=document.createElement("button");btn.className="action danger";btn.textContent="Remove";
   btn.onclick=()=>{ const d=getData();d.orders.splice(i,1);saveData();renderOrders();updateCustomerStats(); };
@@ -1176,12 +1497,14 @@ function sendChat(){
 }
 $("chatInput").addEventListener("keydown",e=>{if(e.key==="Enter")sendChat()});
 
-function saveContact(){
+async function saveContact(){
  const d=getData();
  const name=$("contactName").value.trim(), phone=$("contactPhone").value.trim();
  if(!phone){alert("Enter a trusted contact phone number.");return}
- d.contactName=name;d.contactPhone=phone;saveData();
+ d.contactName=name;d.contactPhone=phone;
+ await saveData();
  $("contactResult").textContent="Trusted contact saved: "+(name||"Contact")+" · "+phone;
+ notifyTrustedNumber(`SOLOCARE Notification: ${$("sideName").textContent} added ${phone} as their trusted contact.`, phone);
 }
 
 function loadData(){
@@ -1189,6 +1512,13 @@ function loadData(){
  $("contactName").value=d.contactName||"";
  $("contactPhone").value=d.contactPhone||"";
  $("contactResult").textContent=d.contactPhone?"Saved contact: "+(d.contactName||"Contact")+" · "+d.contactPhone:"No contact saved.";
+ if (d.lastLocation?.lat) {
+   const { lat, lon, accuracy } = d.lastLocation;
+   const link = "https://maps.google.com/?q=" + lat + "," + lon;
+   $("locationResult").innerHTML = `Last saved location (±${accuracy || "?"}m):<br>Latitude: ${Number(lat).toFixed(6)} | Longitude: ${Number(lon).toFixed(6)}<br><a href="${link}" target="_blank" rel="noopener" style="color:#4F46E5;font-weight:700;">View on Google Maps</a>`;
+   updateVisitorMap(lat, lon, accuracy || 20);
+ }
+ renderVisitorCatalog();
  renderOrders();
  renderServices();
  renderChat();
