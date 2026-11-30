@@ -5,6 +5,7 @@ import bcrypt from 'bcryptjs';
 import jwt from 'jsonwebtoken';
 import multer from 'multer';
 import { v2 as cloudinary } from 'cloudinary';
+import webpush from 'web-push';
 
 const app = express();
 
@@ -24,25 +25,31 @@ app.use(cors({
 
 app.use(express.json({ limit: '2mb' }));
 
-// 1. DATABASE CONNECTION
 mongoose.connect(process.env.MONGO_URI)
   .then(() => console.log('MongoDB connected successfully'))
   .catch(err => console.error('MongoDB connection error:', err));
 
-// 2. CLOUDINARY CONFIG
 cloudinary.config({
   cloud_name: process.env.CLOUDINARY_CLOUD_NAME,
   api_key: process.env.CLOUDINARY_API_KEY,
   api_secret: process.env.CLOUDINARY_API_SECRET
 });
 
-// 3. MULTER CONFIG
+const vapidKeys = (process.env.VAPID_PUBLIC_KEY && process.env.VAPID_PRIVATE_KEY)
+  ? { publicKey: process.env.VAPID_PUBLIC_KEY, privateKey: process.env.VAPID_PRIVATE_KEY }
+  : webpush.generateVAPIDKeys();
+
+webpush.setVapidDetails(
+  process.env.VAPID_EMAIL || 'mailto:vgoud016964@gmail.com',
+  vapidKeys.publicKey,
+  vapidKeys.privateKey
+);
+
 const upload = multer({
   storage: multer.memoryStorage(),
   limits: { fileSize: 2 * 1024 * 1024 }
 });
 
-// 4. MODELS
 const userSchema = new mongoose.Schema({
   name: { type: String, required: true, trim: true },
   email: { type: String, required: true, unique: true, lowercase: true, trim: true },
@@ -52,11 +59,12 @@ const User = mongoose.model('User', userSchema);
 
 const dataSchema = new mongoose.Schema({
   email: { type: String, required: true, unique: true, lowercase: true, trim: true },
-  data: { type: mongoose.Schema.Types.Mixed, default: {} }
+  data: { type: mongoose.Schema.Types.Mixed, default: {} },
+  pushSubscription: { type: mongoose.Schema.Types.Mixed, default: null },
+  lastSentMinute: { type: String, default: '' }
 });
 const UserData = mongoose.model('UserData', dataSchema);
 
-// 5. AUTH MIDDLEWARE
 function requireAuth(req, res, next) {
   const authHeader = req.headers.authorization || '';
   const token = authHeader.startsWith('Bearer ') ? authHeader.slice(7) : null;
@@ -70,9 +78,27 @@ function requireAuth(req, res, next) {
   }
 }
 
-// 6. ROUTES
 app.get('/api/health', (req, res) => {
   res.status(200).json({ status: 'ok' });
+});
+
+app.get('/api/vapid-public-key', (req, res) => {
+  res.status(200).json({ publicKey: vapidKeys.publicKey });
+});
+
+app.post('/api/push-subscribe', requireAuth, async (req, res) => {
+  try {
+    const { subscription } = req.body;
+    await UserData.findOneAndUpdate(
+      { email: req.user.email },
+      { pushSubscription: subscription || null },
+      { upsert: true, new: true }
+    );
+    res.status(200).json({ message: 'Push subscription saved' });
+  } catch (error) {
+    console.error(error);
+    res.status(500).json({ message: 'Failed to save push subscription.' });
+  }
 });
 
 app.post('/api/register', async (req, res) => {
@@ -152,7 +178,7 @@ app.post('/api/save-data', requireAuth, async (req, res) => {
   }
 });
 
-app.post('/api/upload', upload.single('image'), async (req, res) => {
+app.post('/api/upload', requireAuth, upload.single('image'), async (req, res) => {
   try {
     if (!req.file) return res.status(400).json({ message: 'No image file provided.' });
     const b64 = Buffer.from(req.file.buffer).toString('base64');
@@ -165,6 +191,44 @@ app.post('/api/upload', upload.single('image'), async (req, res) => {
     res.status(500).json({ message: 'Image upload failed.' });
   }
 });
+
+setInterval(async () => {
+  try {
+    const now = new Date();
+    const hh = String(now.getHours()).padStart(2, '0');
+    const mm = String(now.getMinutes()).padStart(2, '0');
+    const currentTime = `${hh}:${mm}`;
+    const minuteStamp = `${now.toISOString().slice(0, 10)} ${currentTime}`;
+
+    const records = await UserData.find({
+      pushSubscription: { $ne: null },
+      'data.medicines.0': { $exists: true },
+      lastSentMinute: { $ne: minuteStamp }
+    });
+
+    for (const doc of records) {
+      const dueMeds = (doc.data?.medicines || []).filter(m => m.time === currentTime);
+      if (dueMeds.length > 0 && doc.pushSubscription?.endpoint) {
+        const names = dueMeds.map(m => m.name).join(', ');
+        try {
+          await webpush.sendNotification(
+            doc.pushSubscription,
+            JSON.stringify({ title: 'SOLOCARE Reminder', body: `Time for: ${names}` })
+          );
+          doc.lastSentMinute = minuteStamp;
+          await doc.save();
+        } catch (err) {
+          if (err.statusCode === 404 || err.statusCode === 410) {
+            doc.pushSubscription = null;
+            await doc.save();
+          }
+        }
+      }
+    }
+  } catch (err) {
+    console.error('Reminder check error:', err);
+  }
+}, 30000);
 
 const PORT = process.env.PORT || 10000;
 app.listen(PORT, () => console.log(`SOLOCARE API running on port ${PORT}`));
