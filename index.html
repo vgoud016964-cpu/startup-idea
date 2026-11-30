@@ -3,8 +3,10 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="theme-color" content="#4F46E5">
 <title>SOLOCARE | Your Everyday Companion</title>
 <link rel="icon" type="image/png" href="logo.png">
+<link rel="manifest" href="manifest.json">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Manrope:wght@600;700;800&display=swap" rel="stylesheet">
@@ -458,6 +460,8 @@ footer { text-align: center; color: var(--text-muted); font-size: 13px; padding:
     <div class="field"><label>Medicine or appointment name</label><input id="medName" placeholder="Enter reminder name"></div>
     <div class="field"><label>Reminder time</label><input id="medTime" type="time"></div>
     <button class="action" onclick="addMedicine()">+ ADD REMINDER</button>
+    <button class="action secondary" onclick="enablePushNotifications()">🔔 ENABLE NOTIFICATIONS</button>
+    <div id="pushStatus" class="result" style="margin-top:12px;">Notifications: Not enabled yet.</div>
     <div id="medicineList"></div>
    </div>
   </section>
@@ -575,9 +579,67 @@ let currentData = {};
 let breathingTimer = null;
 let breathingOn = false;
 let selectedGroceryFile = null;
+let swRegistration = null;
 const API_URL = "https://solocare-api.onrender.com";
 
 fetch(`${API_URL}/api/health`, { cache: "no-store" }).catch(() => {});
+
+if ("serviceWorker" in navigator) {
+  window.addEventListener("load", async () => {
+    try {
+      swRegistration = await navigator.serviceWorker.register("./sw.js");
+    } catch (err) {
+      console.error("Service worker registration failed:", err);
+    }
+  });
+}
+
+function urlBase64ToUint8Array(base64String) {
+  const padding = "=".repeat((4 - base64String.length % 4) % 4);
+  const base64 = (base64String + padding).replace(/-/g, "+").replace(/_/g, "/");
+  const rawData = window.atob(base64);
+  return Uint8Array.from([...rawData].map(char => char.charCodeAt(0)));
+}
+
+async function enablePushNotifications() {
+  const statusEl = $("pushStatus");
+  if (!("Notification" in window) || !("serviceWorker" in navigator) || !("PushManager" in window)) {
+    statusEl.textContent = "Notifications: Not supported in this browser.";
+    return;
+  }
+  try {
+    const permission = await Notification.requestPermission();
+    if (permission !== "granted") {
+      statusEl.textContent = "Notifications: Permission denied.";
+      return;
+    }
+    const reg = swRegistration || await navigator.serviceWorker.ready;
+    const keyRes = await fetch(`${API_URL}/api/vapid-public-key`);
+    const { publicKey } = await keyRes.json();
+    const subscription = await reg.pushManager.subscribe({
+      userVisibleOnly: true,
+      applicationServerKey: urlBase64ToUint8Array(publicKey)
+    });
+    await fetch(`${API_URL}/api/push-subscribe`, {
+      method: "POST",
+      headers: authHeaders(),
+      body: JSON.stringify({ subscription })
+    });
+    statusEl.textContent = "Notifications: Enabled for your medicine reminders.";
+  } catch (err) {
+    statusEl.textContent = "Notifications: Could not enable push alerts.";
+  }
+}
+
+function parseJwtPayload(token) {
+  try {
+    const part = token.split(".")[1];
+    if (!part) return {};
+    return JSON.parse(atob(part.replace(/-/g, "+").replace(/_/g, "/")));
+  } catch {
+    return {};
+  }
+}
 
 function authHeaders() {
   return {
@@ -640,7 +702,7 @@ $("registerForm").addEventListener("submit", async function(e){
 
  const btn = $("registerBtn");
  btn.disabled = true;
- btn.textContent = "Creating account (server may take ~50s to wake)...";
+ btn.textContent = "Creating account...";
 
  try {
    const response = await fetch(`${API_URL}/api/register`, {
@@ -652,6 +714,10 @@ $("registerForm").addEventListener("submit", async function(e){
 
    currentEmail = email;
    authToken = data.token || "";
+   if (authToken) {
+     localStorage.setItem("solocare_token", authToken);
+     localStorage.setItem("solocare_name", name);
+   }
    openDashboard(name);
  } catch (error) {
    showError("Cannot connect to server. Please try again.");
@@ -668,7 +734,7 @@ $("loginForm").addEventListener("submit", async function(e){
 
  const btn = $("loginBtn");
  btn.disabled = true;
- btn.textContent = "Signing in (server may take ~50s to wake)...";
+ btn.textContent = "Signing in...";
 
  try {
    const response = await fetch(`${API_URL}/api/login`, {
@@ -680,6 +746,10 @@ $("loginForm").addEventListener("submit", async function(e){
 
    currentEmail = email;
    authToken = data.token || "";
+   if (authToken) {
+     localStorage.setItem("solocare_token", authToken);
+     localStorage.setItem("solocare_name", data.name);
+   }
    openDashboard(data.name);
  } catch (error) {
    showError("Cannot connect to server. Please try again.");
@@ -690,6 +760,11 @@ $("loginForm").addEventListener("submit", async function(e){
 });
 
 async function openDashboard(name){
+ if (!currentEmail && authToken) {
+   const payload = parseJwtPayload(authToken);
+   currentEmail = payload.email || "";
+   if (!name) name = payload.name || localStorage.getItem("solocare_name") || "Friend";
+ }
  $("auth").style.display="none";
  $("dashboard").style.display="block";
  $("sideName").textContent=name;
@@ -704,8 +779,19 @@ async function openDashboard(name){
  window.scrollTo(0,0);
 }
 
+(function restoreSession() {
+  const savedToken = localStorage.getItem("solocare_token");
+  const savedName = localStorage.getItem("solocare_name");
+  if (savedToken) {
+    authToken = savedToken;
+    openDashboard(savedName || "Friend");
+  }
+})();
+
 function logout(){
  currentEmail=""; authToken=""; currentData={};
+ localStorage.removeItem("solocare_token");
+ localStorage.removeItem("solocare_name");
  breathingOn=false; clearInterval(breathingTimer);
  $("dashboard").style.display="none";
  $("auth").style.display="grid";
@@ -843,6 +929,7 @@ async function addGrocery(){
      formData.append("image", selectedGroceryFile);
      const res = await fetch(`${API_URL}/api/upload`, {
        method: "POST",
+       headers: { "Authorization": "Bearer " + authToken },
        body: formData
      });
      if (res.ok) {
