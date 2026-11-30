@@ -3,19 +3,17 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<meta name="theme-color" content="#4F46E5">
 <title>SOLOCARE | Your Everyday Companion</title>
 <link rel="icon" type="image/png" href="logo.png">
-<link rel="manifest" href="manifest.json">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Manrope:wght@600;700;800&display=swap" rel="stylesheet">
 <style>
 :root {
-  --primary: #4F46E5; 
+  --primary: #4F46E5;
   --primary-light: #EEF2FF;
   --primary-hover: #4338CA;
-  --secondary: #E11D48; 
+  --secondary: #E11D48;
   --secondary-light: #FFF1F2;
   --bg-color: #F8FAFC;
   --surface: #FFFFFF;
@@ -23,12 +21,12 @@
   --text-muted: #64748B;
   --border: #E2E8F0;
   --success: #10B981;
-  
+
   --shadow-sm: 0 1px 3px 0 rgb(0 0 0 / 0.1), 0 1px 2px -1px rgb(0 0 0 / 0.1);
   --shadow-md: 0 4px 6px -1px rgb(0 0 0 / 0.1), 0 2px 4px -2px rgb(0 0 0 / 0.1);
   --shadow-lg: 0 10px 15px -3px rgb(0 0 0 / 0.1), 0 4px 6px -4px rgb(0 0 0 / 0.1);
   --shadow-hover: 0 20px 25px -5px rgb(79 70 229 / 0.15), 0 8px 10px -6px rgb(79 70 229 / 0.1);
-  
+
   --radius-md: 16px;
   --radius-lg: 24px;
 }
@@ -97,12 +95,12 @@ h1, h2, h3, .logo-text { font-family: 'Manrope', sans-serif; }
 .field { margin-bottom: 20px; }
 .field label { display: flex; align-items: center; gap: 8px; font-size: 14px; font-weight: 600; margin-bottom: 8px; color: var(--text-main); }
 .field-icon { width: 22px; height: 22px; color: #0F172A; flex-shrink: 0; display: inline-block; }
-.field input {
+.field input, .field select {
   width: 100%; padding: 14px 16px; background: var(--bg-color);
   border: 1px solid var(--border); border-radius: 12px; color: var(--text-main);
   transition: all 0.2s; font-size: 15px;
 }
-.field input:focus { background: var(--surface); border-color: var(--primary); box-shadow: 0 0 0 4px var(--primary-light); outline: none; }
+.field input:focus, .field select:focus { background: var(--surface); border-color: var(--primary); box-shadow: 0 0 0 4px var(--primary-light); outline: none; }
 .password-wrap { display: flex; gap: 10px; }
 .password-wrap input { flex: 1; min-width: 0; }
 .eye { background: var(--bg-color); border: 1px solid var(--border); color: var(--text-main); border-radius: 12px; padding: 0 16px; font-weight: 600; font-size: 13px; transition: 0.2s; }
@@ -134,7 +132,7 @@ h1, h2, h3, .logo-text { font-family: 'Manrope', sans-serif; }
   text-align: left; border-radius: 12px; font-size: 15px; font-weight: 600; transition: all 0.2s;
   display: flex; align-items: center; gap: 12px;
 }
-.nav button svg { width: 20px; height: 20px; stroke-width: 2; transition: 0.2s; }
+.nav button svg { width: 20px; height: 20px; stroke-width: 2; transition: 0.2s; flex-shrink: 0; }
 .nav button:hover { background: var(--bg-color); color: var(--text-main); }
 .nav button.active { background: var(--primary-light); color: var(--primary); }
 .nav button.active svg { stroke: var(--primary); }
@@ -145,13 +143,13 @@ h1, h2, h3, .logo-text { font-family: 'Manrope', sans-serif; }
 }
 .avatar {
   background: var(--primary-light); color: var(--primary); width: 44px; height: 44px;
-  border-radius: 12px; display: grid; place-items: center; font-weight: 800; font-size: 18px;
+  border-radius: 12px; display: grid; place-items: center; font-weight: 800; font-size: 18px; flex-shrink: 0;
 }
 .user-mini strong { display: block; font-size: 14px; font-weight: 700; }
 .user-mini small { color: var(--text-muted); font-size: 12px; font-weight: 500; }
 
 .main { margin-left: 260px; padding: 40px; max-width: 1600px; }
-.topbar { display: flex; justify-content: space-between; align-items: center; margin-bottom: 32px; }
+.topbar { display: flex; justify-content: space-between; align-items: center; margin-bottom: 32px; gap: 12px; }
 .topbar h2 { font-size: 32px; font-weight: 800; letter-spacing: -1px; }
 .topbar p { font-size: 15px; color: var(--text-muted); margin-top: 4px; font-weight: 500; }
 .topbar button {
@@ -179,11 +177,10 @@ h1, h2, h3, .logo-text { font-family: 'Manrope', sans-serif; }
 .welcome small { color: var(--primary); font-weight: 800; letter-spacing: 1.5px; font-size: 12px; text-transform: uppercase; }
 .welcome h1 { font-size: 36px; margin: 12px 0; font-weight: 800; color: var(--text-main); letter-spacing: -1px; }
 .welcome p { color: var(--text-muted); line-height: 1.6; font-size: 16px; font-weight: 500; }
-.welcome-icon { width: 80px; height: 80px; background: var(--primary-light); border-radius: 20px; display: grid; place-items: center; color: var(--primary); z-index: 1; }
 
 .sos {
   background: var(--secondary-light); border: 1px solid #FECDD3; border-radius: var(--radius-md);
-  padding: 20px 24px; display: flex; justify-content: space-between; align-items: center; margin-bottom: 32px;
+  padding: 20px 24px; display: flex; justify-content: space-between; align-items: center; margin-bottom: 32px; gap: 16px;
 }
 .sos h3 { color: #9F1239; font-size: 18px; margin-bottom: 4px; font-weight: 800; }
 .sos p { color: #BE123C; font-size: 14px; font-weight: 500; }
@@ -193,16 +190,12 @@ h1, h2, h3, .logo-text { font-family: 'Manrope', sans-serif; }
 }
 .sos button:hover { background: #BE123C; transform: translateY(-2px); box-shadow: 0 6px 16px rgba(225, 29, 72, 0.3); }
 
-.section-title { font-size: 22px; font-weight: 800; margin: 40px 0 20px; color: var(--text-main); letter-spacing: -0.5px; }
 .stats { display: grid; grid-template-columns: repeat(4, 1fr); gap: 20px; margin-bottom: 32px; }
 .stat {
   background: var(--surface); border: 1px solid var(--border);
   border-radius: var(--radius-md); padding: 24px; box-shadow: var(--shadow-sm);
-  display: flex; flex-direction: column; gap: 12px; transition: 0.2s;
+  display: flex; flex-direction: column; gap: 10px;
 }
-.stat:hover { transform: translateY(-2px); box-shadow: var(--shadow-md); border-color: #C7D2FE; }
-.stat-icon { width: 40px; height: 40px; border-radius: 10px; background: var(--bg-color); display: grid; place-items: center; color: var(--primary); }
-.stat-icon svg { width: 20px; height: 20px; stroke-width: 2.5; }
 .stat small { color: var(--text-muted); font-size: 13px; font-weight: 600; }
 .stat h2 { font-size: 28px; font-weight: 800; color: var(--text-main); }
 
@@ -232,8 +225,8 @@ h1, h2, h3, .logo-text { font-family: 'Manrope', sans-serif; }
 .panel p { color: var(--text-muted); font-size: 15px; line-height: 1.6; margin-bottom: 20px; font-weight: 500; }
 
 .action {
-  background: var(--primary); color: white; padding: 12px 24px;
-  border-radius: 10px; font-weight: 700; font-size: 14px; margin: 8px 8px 8px 0; transition: 0.2s;
+  background: var(--primary); color: white; padding: 12px 22px;
+  border-radius: 10px; font-weight: 700; font-size: 14px; margin: 6px 8px 6px 0; transition: 0.2s;
   box-shadow: var(--shadow-sm); display: inline-flex; align-items: center; gap: 8px;
 }
 .action:hover:not(:disabled) { background: var(--primary-hover); transform: translateY(-2px); box-shadow: var(--shadow-md); }
@@ -250,7 +243,7 @@ h1, h2, h3, .logo-text { font-family: 'Manrope', sans-serif; }
 }
 .small-input:focus { background: var(--surface); border-color: var(--primary); box-shadow: 0 0 0 4px var(--primary-light); outline: none; }
 
-.item { display: flex; justify-content: space-between; align-items: center; padding: 16px 0; border-bottom: 1px solid var(--border); font-size: 15px; font-weight: 500; }
+.item { display: flex; justify-content: space-between; align-items: center; padding: 16px 0; border-bottom: 1px solid var(--border); font-size: 15px; font-weight: 500; gap: 12px; }
 .item:last-child { border-bottom: none; }
 
 .grocery-item { display: flex; align-items: center; gap: 16px; padding: 16px 0; border-bottom: 1px solid var(--border); }
@@ -258,17 +251,12 @@ h1, h2, h3, .logo-text { font-family: 'Manrope', sans-serif; }
 .grocery-img-placeholder { width: 50px; height: 50px; border-radius: 8px; background: var(--bg-color); display: grid; place-items: center; font-size: 20px; border: 1px dashed var(--border); }
 .grocery-content { flex: 1; display: flex; align-items: center; gap: 12px; }
 
-/* Chat, Mood & Breathing */
-.chatbox { max-height: 260px; overflow-y: auto; display: flex; flex-direction: column; gap: 10px; padding: 16px; background: var(--bg-color); border: 1px solid var(--border); border-radius: 12px; margin-bottom: 12px; }
+.chatbox { max-height: 280px; overflow-y: auto; display: flex; flex-direction: column; gap: 10px; padding: 16px; background: var(--bg-color); border: 1px solid var(--border); border-radius: 12px; margin-bottom: 12px; }
 .message { padding: 10px 14px; border-radius: 12px; background: var(--surface); border: 1px solid var(--border); max-width: 80%; font-size: 14px; }
 .message.mine { align-self: flex-end; background: var(--primary-light); border-color: #C7D2FE; color: var(--text-main); }
 
-.moods { display: flex; gap: 12px; flex-wrap: wrap; margin: 16px 0; }
-.mood { font-size: 28px; width: 56px; height: 56px; border-radius: 14px; background: var(--bg-color); border: 1px solid var(--border); display: grid; place-items: center; transition: 0.2s; }
-.mood:hover { transform: translateY(-2px); border-color: var(--primary); }
-.mood.selected { background: var(--primary-light); border-color: var(--primary); transform: scale(1.05); }
-
-.breath-circle { width: 120px; height: 120px; margin: 20px auto; border-radius: 50%; background: var(--primary-light); border: 2px solid var(--primary); color: var(--primary); font-weight: 800; display: grid; place-items: center; transition: transform 4s ease-in-out; }
+.status-pill { display: inline-block; padding: 4px 10px; border-radius: 999px; font-size: 12px; font-weight: 700; background: var(--primary-light); color: var(--primary); }
+.status-pill.done { background: #ECFDF5; color: #059669; }
 
 footer { text-align: center; color: var(--text-muted); font-size: 13px; padding: 40px 0 20px; font-weight: 500; }
 
@@ -280,15 +268,14 @@ footer { text-align: center; color: var(--text-muted); font-size: 13px; padding:
   .auth { grid-template-columns: 1fr; }
   .auth-left { display: none; }
   .auth-right { min-height: 100vh; }
-  .sidebar { inset: auto 0 0 0; width: 100%; height: auto; padding: 10px; border: none; border-top: 1px solid var(--border); flex-direction: row; background: var(--surface); }
+  .sidebar { inset: auto 0 0 0; width: 100%; height: auto; padding: 8px 6px; border: none; border-top: 1px solid var(--border); flex-direction: row; background: var(--surface); overflow-x: auto; }
   .sidebar > .logo, .nav-label, .user-mini { display: none; }
-  .nav { flex-direction: row; justify-content: space-around; width: 100%; }
-  .nav button { text-align: center; font-size: 11px; padding: 10px 5px; flex: 1; flex-direction: column; gap: 4px; }
-  .nav button svg { width: 24px; height: 24px; }
+  .nav { flex-direction: row; justify-content: space-around; width: 100%; gap: 2px; }
+  .nav button { text-align: center; font-size: 10px; padding: 8px 4px; flex: 1; min-width: 58px; flex-direction: column; gap: 4px; }
+  .nav button svg { width: 20px; height: 20px; }
   .main { margin: 0; padding: 24px 16px 100px; }
   .welcome { padding: 24px; flex-direction: column; text-align: center; }
   .welcome h1 { font-size: 28px; }
-  .welcome-icon { display: none; }
   .sos { flex-direction: column; text-align: center; gap: 16px; }
   .cards { grid-template-columns: 1fr; }
   .topbar { flex-direction: column; align-items: flex-start; gap: 12px; }
@@ -302,8 +289,8 @@ footer { text-align: center; color: var(--text-muted); font-size: 13px; padding:
  <div class="auth-left">
   <div class="hero">
    <h1>Living alone.<br>Never alone.</h1>
-   <p>Your personal companion for safety, wellness, everyday needs and meaningful connections. A little support can make every day better.</p>
-   
+   <p>Your personal companion for safety, everyday needs and meaningful connections. A little support can make every day better.</p>
+
    <div class="trust-badges">
      <div class="badge">
        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="11" width="18" height="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
@@ -321,7 +308,7 @@ footer { text-align: center; color: var(--text-muted); font-size: 13px; padding:
  <div class="auth-right">
   <div class="auth-box">
    <img src="logo.png" alt="SOLOCARE" class="logo">
-   
+
    <form id="loginForm">
     <h2>Welcome home.</h2>
     <p class="subtitle">Your safe space starts here.</p>
@@ -386,167 +373,145 @@ footer { text-align: center; color: var(--text-muted); font-size: 13px; padding:
 <div id="dashboard">
  <aside class="sidebar">
   <img src="logo.png" alt="SOLOCARE" class="logo">
-  <div class="nav-label">YOUR SPACE</div>
-  <nav class="nav">
-   <button class="active" data-page="home" onclick="showPage('home',this)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><path d="m3 9 9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/></svg>Home</button>
-   <button data-page="attendance" onclick="showPage('attendance',this)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/></svg>Check-in</button>
-   <button data-page="health" onclick="showPage('health',this)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><path d="M22 12h-4l-3 9L9 3l-3 9H2"/></svg>Health</button>
-   <button data-page="groceries" onclick="showPage('groceries',this)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="21" r="1"/><circle cx="20" cy="21" r="1"/><path d="M1 1h4l2.68 13.39a2 2 0 0 0 2 1.61h9.72a2 2 0 0 0 2-1.61L23 6H6"/></svg>Shop</button>
-   <button data-page="chat" onclick="showPage('chat',this)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>Connect</button>
-   <button data-page="more" onclick="showPage('more',this)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>More</button>
-  </nav>
+
+  <div id="adminNavGroup" class="hidden">
+   <div class="nav-label">ADMIN</div>
+   <nav class="nav">
+    <button class="active" data-page="adminCustomers" onclick="showPage('adminCustomers',this)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>Customers</button>
+    <button data-page="adminOrders" onclick="showPage('adminOrders',this)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="21" r="1"/><circle cx="20" cy="21" r="1"/><path d="M1 1h4l2.68 13.39a2 2 0 0 0 2 1.61h9.72a2 2 0 0 0 2-1.61L23 6H6"/></svg>Orders</button>
+    <button data-page="adminServices" onclick="showPage('adminServices',this)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94l-3.76 3.76z"/></svg>Services</button>
+    <button data-page="adminMessages" onclick="showPage('adminMessages',this)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>Messaging</button>
+   </nav>
+  </div>
+
+  <div id="customerNavGroup">
+   <div class="nav-label">YOUR SPACE</div>
+   <nav class="nav">
+    <button data-page="home" onclick="showPage('home',this)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><path d="m3 9 9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/></svg>Home</button>
+    <button data-page="orders" onclick="showPage('orders',this)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="21" r="1"/><circle cx="20" cy="21" r="1"/><path d="M1 1h4l2.68 13.39a2 2 0 0 0 2 1.61h9.72a2 2 0 0 0 2-1.61L23 6H6"/></svg>Orders</button>
+    <button data-page="services" onclick="showPage('services',this)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94l-3.76 3.76z"/></svg>Services</button>
+    <button data-page="messages" onclick="showPage('messages',this)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>Messages</button>
+    <button data-page="location" onclick="showPage('location',this)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"/><circle cx="12" cy="10" r="3"/></svg>GPS</button>
+    <button data-page="more" onclick="showPage('more',this)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>More</button>
+   </nav>
+  </div>
+
   <div class="user-mini">
    <div class="avatar" id="avatar">S</div>
-   <div><strong id="sideName">Member</strong><br><small>SOLOCARE Member</small></div>
+   <div><strong id="sideName">Member</strong><br><small id="roleLabel">SOLOCARE Member</small></div>
   </div>
  </aside>
 
  <main class="main">
   <header class="topbar">
    <div><h2 id="pageTitle">Your Dashboard</h2><p id="dateText"></p></div>
-   <button onclick="showPage('more')"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>Settings</button>
+   <button onclick="showPage('more')">Settings</button>
   </header>
 
-  <section class="page active" id="home">
+  <!-- ADMIN PAGES -->
+  <section class="page" id="adminCustomers">
+   <div class="stats">
+    <div class="stat"><small>Customers</small><h2 id="admStatCustomers">0</h2></div>
+    <div class="stat"><small>Orders</small><h2 id="admStatOrders">0</h2></div>
+    <div class="stat"><small>Services</small><h2 id="admStatServices">0</h2></div>
+    <div class="stat"><small>Messages</small><h2 id="admStatMessages">0</h2></div>
+   </div>
+   <div class="panel">
+    <h3>Customers</h3>
+    <div id="adminCustomersList"></div>
+   </div>
+  </section>
+
+  <section class="page" id="adminOrders">
+   <div class="panel">
+    <h3>Orders</h3>
+    <div id="adminOrdersList"></div>
+   </div>
+  </section>
+
+  <section class="page" id="adminServices">
+   <div class="panel">
+    <h3>Services</h3>
+    <div id="adminServicesList"></div>
+   </div>
+  </section>
+
+  <section class="page" id="adminMessages">
+   <div class="panel">
+    <h3>Messaging</h3>
+    <div class="field">
+     <label>Select customer</label>
+     <select id="adminMsgCustomer" onchange="renderAdminChat()"></select>
+    </div>
+    <div class="chatbox" id="adminChatbox"></div>
+    <input class="small-input" id="adminChatInput" placeholder="Reply to customer..." style="width:70%">
+    <button class="action" onclick="sendAdminMessage()">SEND</button>
+   </div>
+  </section>
+
+  <!-- CUSTOMER PAGES -->
+  <section class="page" id="home">
    <div class="welcome">
-    <div><small>YOUR PERSONAL SPACE</small><h1>Good to see you, <span id="welcomeName">Friend</span>!</h1><p>Take things one step at a time.<br>We're here to help you through your day.</p></div>
-    <div class="welcome-icon"><svg width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2v20M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"/></svg></div>
+    <div><small>YOUR PERSONAL SPACE</small><h1>Good to see you, <span id="welcomeName">Friend</span>!</h1><p>Orders, services, location, and support in one place.</p></div>
    </div>
    <div class="sos">
     <div><h3>Need urgent assistance?</h3><p>Contact your trusted emergency person immediately.</p></div>
     <button onclick="emergency()">SOS HELP</button>
    </div>
    <div class="stats">
-    <div class="stat"><div class="stat-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/></svg></div><small>Today's check-in</small><h2 id="checkStat">Pending</h2></div>
-    <div class="stat"><div class="stat-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"/></svg></div><small>Today's mood</small><h2 id="moodStat">Not set</h2></div>
-    <div class="stat"><div class="stat-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2v20M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"/></svg></div><small>Medicine reminders</small><h2 id="medStat">0</h2></div>
-    <div class="stat"><div class="stat-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="21" r="1"/><circle cx="20" cy="21" r="1"/><path d="M1 1h4l2.68 13.39a2 2 0 0 0 2 1.61h9.72a2 2 0 0 0 2-1.61L23 6H6"/></svg></div><small>Shopping items</small><h2 id="shopStat">0</h2></div>
+    <div class="stat"><small>Open orders</small><h2 id="custOrderStat">0</h2></div>
+    <div class="stat"><small>Service requests</small><h2 id="custServiceStat">0</h2></div>
+    <div class="stat"><small>Messages</small><h2 id="custMsgStat">0</h2></div>
+    <div class="stat"><small>GPS status</small><h2 id="custGpsStat">Ready</h2></div>
    </div>
-   <h3 class="section-title">Your Everyday Services</h3>
    <div class="cards">
-    <div class="card" onclick="showPage('attendance')"><div class="card-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/></svg></div><h3>Daily Attendance</h3><p>Let trusted people know you're doing okay.</p><a>Check in</a></div>
-    <div class="card" onclick="showPage('location')"><div class="card-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"/><circle cx="12" cy="10" r="3"/></svg></div><h3>GPS Location</h3><p>Get and share your location when you choose.</p><a>Open GPS</a></div>
-    <div class="card" onclick="showPage('health')"><div class="card-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 12h-4l-3 9L9 3l-3 9H2"/></svg></div><h3>Medical Support</h3><p>Manage medicines and appointments.</p><a>Open Health</a></div>
-    <div class="card" onclick="showPage('groceries')"><div class="card-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="21" r="1"/><circle cx="20" cy="21" r="1"/><path d="M1 1h4l2.68 13.39a2 2 0 0 0 2 1.61h9.72a2 2 0 0 0 2-1.61L23 6H6"/></svg></div><h3>Groceries</h3><p>Organize your everyday shopping list.</p><a>Shop Now</a></div>
-    <div class="card" onclick="showPage('food')"><div class="card-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 8h1a4 4 0 0 1 0 8h-1"/><path d="M2 8h16v9a4 4 0 0 1-4 4H6a4 4 0 0 1-4-4V8z"/><line x1="6" y1="1" x2="6" y2="4"/><line x1="10" y1="1" x2="10" y2="4"/><line x1="14" y1="1" x2="14" y2="4"/></svg></div><h3>Food & Meals</h3><p>Plan your daily meals easily.</p><a>Explore</a></div>
-    <div class="card" onclick="showPage('chat')"><div class="card-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg></div><h3>Let's Connect</h3><p>Conversations, hobbies and community.</p><a>Connect</a></div>
-    <div class="card" onclick="showPage('health')"><div class="card-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg></div><h3>Reminders</h3><p>Keep track of appointments and medicines.</p><a>View</a></div>
-    <div class="card" onclick="showPage('mood')"><div class="card-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2v20M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"/></svg></div><h3>Calm Zone</h3><p>Take a peaceful moment for yourself.</p><a>Relax</a></div>
-    <div class="card" onclick="showPage('services')"><div class="card-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94l-3.76 3.76z"/></svg></div><h3>Home Services</h3><p>Find help with household tasks.</p><a>Explore</a></div>
+    <div class="card" onclick="showPage('orders')"><div class="card-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="21" r="1"/><circle cx="20" cy="21" r="1"/><path d="M1 1h4l2.68 13.39a2 2 0 0 0 2 1.61h9.72a2 2 0 0 0 2-1.61L23 6H6"/></svg></div><h3>Orders</h3><p>Add items with optional photo and track status.</p><a>Open Orders</a></div>
+    <div class="card" onclick="showPage('services')"><div class="card-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94l-3.76 3.76z"/></svg></div><h3>Services</h3><p>Request Electrician, Plumber, Cleaning, or Laundry.</p><a>Open Services</a></div>
+    <div class="card" onclick="showPage('messages')"><div class="card-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg></div><h3>Messages</h3><p>Message support directly.</p><a>Open Messages</a></div>
    </div>
   </section>
 
-  <section class="page" id="attendance">
+  <section class="page" id="orders">
    <div class="panel">
-    <h3>Daily I'm Okay Check-in</h3>
-    <p>Let your trusted people know you're doing well today.</p>
-    <div class="result" id="checkResult">Your check-in is waiting.</div>
-    <button class="action" onclick="checkIn()">✓ I'M OKAY</button>
+    <h3>Orders</h3>
+    <div class="field"><label>Item name</label><input id="groceryInput" placeholder="Milk, rice, vegetables..."></div>
+    <div class="field">
+      <label>Item image</label>
+      <input type="file" id="groceryImage" accept="image/*" onchange="previewGroceryImage(event)">
+      <div id="groceryImagePreview" style="margin-top:10px;"></div>
+    </div>
+    <button class="action" id="addGroceryBtn" onclick="addOrder()">+ ADD ORDER</button>
+    <div id="groceryList"></div>
+   </div>
+  </section>
+
+  <section class="page" id="services">
+   <div class="panel">
+    <h3>Services</h3>
+    <div class="cards" style="margin-top:16px">
+     <div class="card" onclick="serviceRequest('Electrician')"><h3>Electrician</h3><p>Electrical assistance.</p><a>Request</a></div>
+     <div class="card" onclick="serviceRequest('Plumber')"><h3>Plumber</h3><p>Plumbing assistance.</p><a>Request</a></div>
+     <div class="card" onclick="serviceRequest('Cleaning')"><h3>Cleaning</h3><p>House cleaning.</p><a>Request</a></div>
+     <div class="card" onclick="serviceRequest('Laundry')"><h3>Laundry</h3><p>Laundry services.</p><a>Request</a></div>
+    </div>
+    <div id="serviceList" style="margin-top:20px;"></div>
+   </div>
+  </section>
+
+  <section class="page" id="messages">
+   <div class="panel">
+    <h3>Messages</h3>
+    <div class="chatbox" id="chatbox"></div>
+    <input class="small-input" id="chatInput" placeholder="Write a message to Admin..." style="width:70%">
+    <button class="action" onclick="sendChat()">SEND</button>
    </div>
   </section>
 
   <section class="page" id="location">
    <div class="panel">
     <h3>My Current Location</h3>
-    <p>Press the button and allow browser location permission.</p>
     <button class="action" onclick="getLocation()">📍 GET MY LOCATION</button>
     <div class="result" id="locationResult">Location has not been requested.</div>
-   </div>
-  </section>
-
-  <section class="page" id="health">
-   <div class="panel">
-    <h3>Medicine & Appointment Reminders</h3>
-    <div class="field"><label>Medicine or appointment name</label><input id="medName" placeholder="Enter reminder name"></div>
-    <div class="field"><label>Reminder time</label><input id="medTime" type="time"></div>
-    <button class="action" onclick="addMedicine()">+ ADD REMINDER</button>
-    <button class="action secondary" onclick="enablePushNotifications()">🔔 ENABLE NOTIFICATIONS</button>
-    <div id="pushStatus" class="result" style="margin-top:12px;">Notifications: Not enabled yet.</div>
-    <div id="medicineList"></div>
-   </div>
-  </section>
-
-  <section class="page" id="groceries">
-   <div class="panel">
-    <h3>My Shopping List</h3>
-    <div class="field">
-      <label>Item name</label>
-      <input id="groceryInput" placeholder="Milk, rice, vegetables...">
-    </div>
-    <div class="field">
-      <label>Item image</label>
-      <input type="file" id="groceryImage" accept="image/*" onchange="previewGroceryImage(event)">
-      <div id="groceryImagePreview" style="margin-top:10px;"></div>
-    </div>
-    <button class="action" id="addGroceryBtn" onclick="addGrocery()">+ ADD ITEM</button>
-    <div id="groceryList"></div>
-   </div>
-  </section>
-
-  <section class="page" id="food">
-   <div class="panel">
-    <h3>My Meal Planner</h3>
-    <div class="field"><label>Breakfast</label><input id="breakfast" placeholder="Breakfast plan"></div>
-    <div class="field"><label>Lunch</label><input id="lunch" placeholder="Lunch plan"></div>
-    <div class="field"><label>Dinner</label><input id="dinner" placeholder="Dinner plan"></div>
-    <button class="action" onclick="saveMeals()">SAVE MEALS</button>
-    <div id="mealResult" class="result">Your meal plan will appear here.</div>
-   </div>
-  </section>
-
-  <section class="page" id="chat">
-   <div class="panel">
-    <h3>Let's Connect ♡</h3>
-    <p>Everyone deserves a little conversation.</p>
-    <div class="chatbox" id="chatbox"><div class="message">Welcome to SOLOCARE! How has your day been?</div></div>
-    <input class="small-input" id="chatInput" placeholder="Write something..." style="width:70%">
-    <button class="action" onclick="sendChat()">SEND</button>
-   </div>
-   <div class="panel">
-    <h3>Community & Hobby Groups</h3>
-    <div class="cards">
-     <div class="card" onclick="joinGroup('Music')"><div class="card-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/></svg></div><h3>Music Lovers</h3><p>Share your favourite music.</p></div>
-     <div class="card" onclick="joinGroup('Cooking')"><div class="card-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 8h1a4 4 0 0 1 0 8h-1"/><path d="M2 8h16v9a4 4 0 0 1-4 4H6a4 4 0 0 1-4-4V8z"/><line x1="6" y1="1" x2="6" y2="4"/><line x1="10" y1="1" x2="10" y2="4"/><line x1="14" y1="1" x2="14" y2="4"/></svg></div><h3>Cooking Club</h3><p>Exchange recipes.</p></div>
-     <div class="card" onclick="joinGroup('Movies')"><div class="card-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="2" width="20" height="20" rx="2.18" ry="2.18"/><line x1="7" y1="2" x2="7" y2="22"/><line x1="17" y1="2" x2="17" y2="22"/><line x1="2" y1="12" x2="22" y2="12"/><line x1="2" y1="7" x2="7" y2="7"/><line x1="2" y1="17" x2="7" y2="17"/><line x1="17" y1="17" x2="22" y2="17"/><line x1="17" y1="7" x2="22" y2="7"/></svg></div><h3>Movie Club</h3><p>Talk about films.</p></div>
-     <div class="card" onclick="joinGroup('Books')"><div class="card-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/></svg></div><h3>Reading Circle</h3><p>Discuss books.</p></div>
-    </div>
-    <div id="groupResult" class="result hidden"></div>
-   </div>
-  </section>
-
-  <section class="page" id="mood">
-   <div class="panel">
-    <h3>How are you feeling today?</h3>
-    <p>There is no right or wrong answer.</p>
-    <div class="moods">
-     <button class="mood" onclick="setMood('Happy',this)">😊</button>
-     <button class="mood" onclick="setMood('Good',this)">🙂</button>
-     <button class="mood" onclick="setMood('Okay',this)">😐</button>
-     <button class="mood" onclick="setMood('Low',this)">😔</button>
-     <button class="mood" onclick="setMood('Stressed',this)">😣</button>
-    </div>
-    <div id="moodResult" class="result">Your mood is private.</div>
-   </div>
-   <div class="panel">
-    <h3>Take a peaceful moment</h3>
-    <p>Try a gentle breathing exercise.</p>
-    <div class="breath-circle" id="breathCircle">Breathe</div>
-    <p id="breathText" style="text-align:center">Take a moment for yourself.</p>
-    <div style="text-align:center"><button class="action" onclick="breathing()">START / STOP</button></div>
-   </div>
-  </section>
-
-  <section class="page" id="services">
-   <div class="panel">
-    <h3>Home Services</h3>
-    <p>Choose a service. Real bookings require verified service providers.</p>
-    <div class="cards" style="margin-top:20px">
-     <div class="card" onclick="serviceRequest('Electrician')"><div class="card-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg></div><h3>Electrician</h3><p>Electrical assistance.</p></div>
-     <div class="card" onclick="serviceRequest('Plumber')"><div class="card-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12h16a2 2 0 0 1 2 2v2a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2v-2a2 2 0 0 1 2-2z"/><path d="M4 12V8a4 4 0 0 1 4-4h8a4 4 0 0 1 4 4v4"/></svg></div><h3>Plumber</h3><p>Plumbing assistance.</p></div>
-     <div class="card" onclick="serviceRequest('Cleaning')"><div class="card-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h18"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6"/><path d="M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/></svg></div><h3>Cleaning</h3><p>House cleaning.</p></div>
-     <div class="card" onclick="serviceRequest('Laundry')"><div class="card-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="2" ry="2"/><circle cx="12" cy="13" r="4"/><line x1="12" y1="9" x2="12" y2="9.01"/><line x1="8" y1="7" x2="8" y2="7.01"/></svg></div><h3>Laundry</h3><p>Laundry services.</p></div>
-    </div>
-    <div id="serviceResult" class="result hidden"></div>
    </div>
   </section>
 
@@ -554,17 +519,19 @@ footer { text-align: center; color: var(--text-muted); font-size: 13px; padding:
    <div class="panel">
     <h3>My Profile</h3>
     <p id="profileEmail"></p>
-    <div class="field"><label>Trusted person's name</label><input id="contactName" placeholder="Contact name"></div>
-    <div class="field"><label>Trusted person's phone</label><input id="contactPhone" type="tel" placeholder="+91..."></div>
-    <button class="action" onclick="saveContact()">SAVE CONTACT</button>
-    <div class="result" id="contactResult">No contact saved.</div>
+    <div id="trustedContactFields">
+     <div class="field"><label>Trusted person's name</label><input id="contactName" placeholder="Contact name"></div>
+     <div class="field"><label>Trusted person's phone</label><input id="contactPhone" type="tel" placeholder="+91..."></div>
+     <button class="action" onclick="saveContact()">SAVE CONTACT</button>
+     <div class="result" id="contactResult">No contact saved.</div>
+    </div>
    </div>
    <div class="panel">
-    <h3>Privacy & Security</h3>
-    <p>Your data is securely synced to your MongoDB database.</p>
+    <h3>Account</h3>
     <button class="action danger" onclick="logout()">SIGN OUT</button>
    </div>
   </section>
+
   <footer>SOLOCARE © 2026 · Your companion for independent living.</footer>
  </main>
 </div>
@@ -573,62 +540,22 @@ footer { text-align: center; color: var(--text-muted); font-size: 13px; padding:
 "use strict";
 
 const $ = id => document.getElementById(id);
+const ADMIN_EMAIL = "vgoud016964@gmail.com";
 let currentEmail = "";
 let authToken = "";
+let isAdminUser = false;
 let currentData = {};
-let breathingTimer = null;
-let breathingOn = false;
+let adminCustomers = [];
 let selectedGroceryFile = null;
-let swRegistration = null;
 const API_URL = "https://solocare-api.onrender.com";
 
 fetch(`${API_URL}/api/health`, { cache: "no-store" }).catch(() => {});
 
-if ("serviceWorker" in navigator) {
-  window.addEventListener("load", async () => {
-    try {
-      swRegistration = await navigator.serviceWorker.register("./sw.js");
-    } catch (err) {
-      console.error("Service worker registration failed:", err);
-    }
-  });
-}
-
-function urlBase64ToUint8Array(base64String) {
-  const padding = "=".repeat((4 - base64String.length % 4) % 4);
-  const base64 = (base64String + padding).replace(/-/g, "+").replace(/_/g, "/");
-  const rawData = window.atob(base64);
-  return Uint8Array.from([...rawData].map(char => char.charCodeAt(0)));
-}
-
-async function enablePushNotifications() {
-  const statusEl = $("pushStatus");
-  if (!("Notification" in window) || !("serviceWorker" in navigator) || !("PushManager" in window)) {
-    statusEl.textContent = "Notifications: Not supported in this browser.";
-    return;
-  }
-  try {
-    const permission = await Notification.requestPermission();
-    if (permission !== "granted") {
-      statusEl.textContent = "Notifications: Permission denied.";
-      return;
-    }
-    const reg = swRegistration || await navigator.serviceWorker.ready;
-    const keyRes = await fetch(`${API_URL}/api/vapid-public-key`);
-    const { publicKey } = await keyRes.json();
-    const subscription = await reg.pushManager.subscribe({
-      userVisibleOnly: true,
-      applicationServerKey: urlBase64ToUint8Array(publicKey)
-    });
-    await fetch(`${API_URL}/api/push-subscribe`, {
-      method: "POST",
-      headers: authHeaders(),
-      body: JSON.stringify({ subscription })
-    });
-    statusEl.textContent = "Notifications: Enabled for your medicine reminders.";
-  } catch (err) {
-    statusEl.textContent = "Notifications: Could not enable push alerts.";
-  }
+function authHeaders() {
+  return {
+    "Content-Type": "application/json",
+    "Authorization": "Bearer " + authToken
+  };
 }
 
 function parseJwtPayload(token) {
@@ -641,14 +568,6 @@ function parseJwtPayload(token) {
   }
 }
 
-function authHeaders() {
-  return {
-    "Content-Type": "application/json",
-    "Authorization": "Bearer " + authToken
-  };
-}
-
-// --- DATABASE SYNC FUNCTIONS ---
 async function fetchUserData() {
   try {
     const response = await fetch(`${API_URL}/api/get-data`, {
@@ -661,8 +580,8 @@ async function fetchUserData() {
     } else if (response.status === 401) {
       logout();
     }
-  } catch (error) {
-    console.error("Failed to fetch data from DB");
+  } catch {
+    console.error("Failed to fetch data");
   }
 }
 
@@ -675,14 +594,18 @@ async function saveData() {
       body: JSON.stringify({ data: currentData })
     });
     if (response.status === 401) logout();
-  } catch (error) {
-    console.error("Failed to save data to DB");
+  } catch {
+    console.error("Failed to save data");
   }
 }
 
-function getData() { return currentData; }
+function getData() {
+  currentData.orders = currentData.orders || currentData.groceries || [];
+  currentData.serviceRequests = currentData.serviceRequests || [];
+  currentData.messages = currentData.messages || [];
+  return currentData;
+}
 
-// --- AUTHENTICATION ---
 function showError(message){ $("authError").textContent=message; $("authError").classList.remove("hidden"); }
 function clearError(){ $("authError").textContent=""; $("authError").classList.add("hidden"); }
 function showRegister(){ $("loginForm").classList.add("hidden"); $("registerForm").classList.remove("hidden"); clearError(); }
@@ -714,12 +637,13 @@ $("registerForm").addEventListener("submit", async function(e){
 
    currentEmail = email;
    authToken = data.token || "";
+   isAdminUser = email === ADMIN_EMAIL;
    if (authToken) {
      localStorage.setItem("solocare_token", authToken);
      localStorage.setItem("solocare_name", name);
    }
    openDashboard(name);
- } catch (error) {
+ } catch {
    showError("Cannot connect to server. Please try again.");
  } finally {
    btn.disabled = false;
@@ -746,12 +670,13 @@ $("loginForm").addEventListener("submit", async function(e){
 
    currentEmail = email;
    authToken = data.token || "";
+   isAdminUser = email === ADMIN_EMAIL;
    if (authToken) {
      localStorage.setItem("solocare_token", authToken);
      localStorage.setItem("solocare_name", data.name);
    }
    openDashboard(data.name);
- } catch (error) {
+ } catch {
    showError("Cannot connect to server. Please try again.");
  } finally {
    btn.disabled = false;
@@ -760,11 +685,13 @@ $("loginForm").addEventListener("submit", async function(e){
 });
 
 async function openDashboard(name){
- if (!currentEmail && authToken) {
+ if (authToken) {
    const payload = parseJwtPayload(authToken);
-   currentEmail = payload.email || "";
+   if (!currentEmail) currentEmail = (payload.email || "").toLowerCase().trim();
    if (!name) name = payload.name || localStorage.getItem("solocare_name") || "Friend";
  }
+ isAdminUser = currentEmail === ADMIN_EMAIL;
+
  $("auth").style.display="none";
  $("dashboard").style.display="block";
  $("sideName").textContent=name;
@@ -772,10 +699,21 @@ async function openDashboard(name){
  $("avatar").textContent=name.charAt(0).toUpperCase();
  $("profileEmail").textContent=currentEmail;
  $("dateText").textContent=new Date().toLocaleDateString("en-IN",{weekday:"long",year:"numeric",month:"long",day:"numeric"});
- 
- await fetchUserData(); 
- loadData();
- updateStats();
+
+ $("adminNavGroup").classList.toggle("hidden", !isAdminUser);
+ $("customerNavGroup").classList.toggle("hidden", isAdminUser);
+ $("trustedContactFields").classList.toggle("hidden", isAdminUser);
+ $("roleLabel").textContent = isAdminUser ? "Admin" : "SOLOCARE Member";
+
+ if (isAdminUser) {
+   await loadAdminOverview();
+   showPage("adminCustomers");
+ } else {
+   await fetchUserData();
+   loadData();
+   updateCustomerStats();
+   showPage("home");
+ }
  window.scrollTo(0,0);
 }
 
@@ -789,10 +727,9 @@ async function openDashboard(name){
 })();
 
 function logout(){
- currentEmail=""; authToken=""; currentData={};
+ currentEmail=""; authToken=""; isAdminUser=false; currentData={}; adminCustomers=[];
  localStorage.removeItem("solocare_token");
  localStorage.removeItem("solocare_name");
- breathingOn=false; clearInterval(breathingTimer);
  $("dashboard").style.display="none";
  $("auth").style.display="grid";
  $("loginForm").reset(); $("registerForm").reset();
@@ -800,6 +737,11 @@ function logout(){
 }
 
 function showPage(id,button){
+ const adminPages = ["adminCustomers", "adminOrders", "adminServices", "adminMessages"];
+ const customerPages = ["home", "orders", "services", "messages", "location"];
+ if (!isAdminUser && adminPages.includes(id)) id = "home";
+ if (isAdminUser && customerPages.includes(id)) id = "adminCustomers";
+
  document.querySelectorAll(".page").forEach(p=>p.classList.remove("active"));
  const page=$(id); if(!page)return;
  page.classList.add("active");
@@ -810,31 +752,244 @@ function showPage(id,button){
   const navButton=document.querySelector('.nav button[data-page="'+id+'"]');
   if(navButton)navButton.classList.add("active");
  }
- const titles={home:"Your Dashboard",attendance:"Daily Check-in",location:"My Location",health:"Medical Support",groceries:"Shopping List",food:"Food & Meals",chat:"Let's Connect",mood:"Your Calm Zone",services:"Home Services",more:"Settings & Profile"};
+ const titles={
+   adminCustomers:"Customers",
+   adminOrders:"Orders",
+   adminServices:"Services",
+   adminMessages:"Messaging",
+   home:"Your Dashboard",
+   orders:"Orders",
+   services:"Services",
+   messages:"Messages",
+   location:"My Location",
+   more:"Settings & Profile"
+ };
  $("pageTitle").textContent=titles[id]||"SOLOCARE";
  window.scrollTo(0,0);
 }
 
-function keyToday(){
- const d=new Date();
- return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0");
+// --- ADMIN ONLY FUNCTIONS ---
+async function loadAdminOverview() {
+  if (!isAdminUser) return;
+  try {
+    const res = await fetch(`${API_URL}/api/admin/overview`, {
+      headers: authHeaders()
+    });
+    if (!res.ok) return;
+    const payload = await res.json();
+    adminCustomers = payload.customers || [];
+    renderAdminAll();
+  } catch {
+    console.error("Failed to load admin overview");
+  }
 }
 
-function updateStats(){
- const d=getData(),key=keyToday();
- $("checkStat").textContent=d.checkDate===key?"Done":"Pending";
- $("moodStat").textContent=d.moodDate===key?d.mood:"Not set";
- $("medStat").textContent=(d.medicines||[]).length;
- $("shopStat").textContent=(d.groceries||[]).filter(x=>!x.done).length;
+function renderAdminAll() {
+  const totalOrders = adminCustomers.reduce((sum, c) => sum + (c.orders || []).length, 0);
+  const totalServices = adminCustomers.reduce((sum, c) => sum + (c.serviceRequests || []).length, 0);
+  const totalMessages = adminCustomers.reduce((sum, c) => sum + (c.messages || []).length, 0);
+
+  $("admStatCustomers").textContent = adminCustomers.length;
+  $("admStatOrders").textContent = totalOrders;
+  $("admStatServices").textContent = totalServices;
+  $("admStatMessages").textContent = totalMessages;
+
+  renderAdminCustomers();
+  renderAdminOrders();
+  renderAdminServices();
+  renderAdminCustomerSelect();
+  renderAdminChat();
 }
 
-function checkIn(){
- const d=getData();
- d.checkDate=keyToday();
- d.checkTime=new Date().toLocaleTimeString();
- saveData();
- $("checkResult").textContent="✓ Check-in saved at "+d.checkTime+".";
- updateStats();
+function renderAdminCustomers() {
+  const list = $("adminCustomersList");
+  list.replaceChildren();
+  if (!adminCustomers.length) {
+    list.innerHTML = "<p>No customers yet.</p>";
+    return;
+  }
+  adminCustomers.forEach(c => {
+    const div = document.createElement("div");
+    div.className = "item";
+    const info = document.createElement("div");
+    info.innerHTML = `<strong>${c.name}</strong><br><small style="color:var(--text-muted)">${c.email}${c.contactPhone ? " · " + c.contactPhone : ""}</small>`;
+
+    const actions = document.createElement("div");
+    const msgBtn = document.createElement("button");
+    msgBtn.className = "action secondary";
+    msgBtn.textContent = "Message";
+    msgBtn.onclick = () => {
+      $("adminMsgCustomer").value = c.email;
+      renderAdminChat();
+      showPage("adminMessages");
+    };
+
+    const delBtn = document.createElement("button");
+    delBtn.className = "action danger";
+    delBtn.textContent = "Delete";
+    delBtn.onclick = async () => {
+      if (!confirm(`Delete ${c.email}?`)) return;
+      await fetch(`${API_URL}/api/admin/delete-customer`, {
+        method: "POST",
+        headers: authHeaders(),
+        body: JSON.stringify({ email: c.email })
+      });
+      loadAdminOverview();
+    };
+
+    actions.append(msgBtn, delBtn);
+    div.append(info, actions);
+    list.appendChild(div);
+  });
+}
+
+function renderAdminOrders() {
+  const list = $("adminOrdersList");
+  list.replaceChildren();
+  let count = 0;
+
+  adminCustomers.forEach((c, cIdx) => {
+    (c.orders || []).forEach((o, oIdx) => {
+      count++;
+      const div = document.createElement("div");
+      div.className = "grocery-item";
+
+      if (o.image) {
+        const img = document.createElement("img");
+        img.src = o.image;
+        img.className = "grocery-img";
+        div.appendChild(img);
+      } else {
+        const ph = document.createElement("div");
+        ph.className = "grocery-img-placeholder";
+        ph.textContent = "🛒";
+        div.appendChild(ph);
+      }
+
+      const content = document.createElement("div");
+      content.className = "grocery-content";
+      const pill = `<span class="status-pill ${o.done ? "done" : ""}">${o.done ? "Completed" : "Open"}</span>`;
+      content.innerHTML = `<div><strong>${o.name}</strong> ${pill}<br><small style="color:var(--text-muted)">${c.name} (${c.email})</small></div>`;
+      div.appendChild(content);
+
+      const toggleBtn = document.createElement("button");
+      toggleBtn.className = "action secondary";
+      toggleBtn.textContent = o.done ? "Reopen" : "Complete";
+      toggleBtn.onclick = async () => {
+        adminCustomers[cIdx].orders[oIdx].done = !o.done;
+        await fetch(`${API_URL}/api/admin/update-customer`, {
+          method: "POST",
+          headers: authHeaders(),
+          body: JSON.stringify({ customerEmail: c.email, orders: adminCustomers[cIdx].orders })
+        });
+        renderAdminAll();
+      };
+      div.appendChild(toggleBtn);
+      list.appendChild(div);
+    });
+  });
+
+  if (count === 0) list.innerHTML = "<p>No orders yet.</p>";
+}
+
+function renderAdminServices() {
+  const list = $("adminServicesList");
+  list.replaceChildren();
+  let count = 0;
+
+  adminCustomers.forEach((c, cIdx) => {
+    (c.serviceRequests || []).forEach((s, sIdx) => {
+      count++;
+      const div = document.createElement("div");
+      div.className = "item";
+      const done = s.status === "Completed";
+      div.innerHTML = `<div><strong>${s.service}</strong> <span class="status-pill ${done ? "done" : ""}">${s.status || "Pending"}</span><br><small style="color:var(--text-muted)">${c.name} (${c.email})</small></div>`;
+
+      const btn = document.createElement("button");
+      btn.className = "action secondary";
+      btn.textContent = done ? "Mark Pending" : "Complete";
+      btn.onclick = async () => {
+        adminCustomers[cIdx].serviceRequests[sIdx].status = done ? "Pending" : "Completed";
+        await fetch(`${API_URL}/api/admin/update-customer`, {
+          method: "POST",
+          headers: authHeaders(),
+          body: JSON.stringify({ customerEmail: c.email, serviceRequests: adminCustomers[cIdx].serviceRequests })
+        });
+        renderAdminAll();
+      };
+      div.appendChild(btn);
+      list.appendChild(div);
+    });
+  });
+
+  if (count === 0) list.innerHTML = "<p>No service requests yet.</p>";
+}
+
+function renderAdminCustomerSelect() {
+  const sel = $("adminMsgCustomer");
+  const prev = sel.value;
+  sel.replaceChildren();
+  adminCustomers.forEach(c => {
+    const opt = document.createElement("option");
+    opt.value = c.email;
+    opt.textContent = `${c.name} (${c.email})`;
+    sel.appendChild(opt);
+  });
+  if (prev && adminCustomers.some(c => c.email === prev)) sel.value = prev;
+}
+
+function renderAdminChat() {
+  const box = $("adminChatbox");
+  box.replaceChildren();
+  const email = $("adminMsgCustomer").value;
+  const cust = adminCustomers.find(c => c.email === email);
+  if (!cust) {
+    box.innerHTML = "<div class='message'>No customer selected.</div>";
+    return;
+  }
+  const msgs = cust.messages || [];
+  if (!msgs.length) {
+    box.innerHTML = "<div class='message'>No messages with this customer yet.</div>";
+    return;
+  }
+  msgs.forEach(m => {
+    const div = document.createElement("div");
+    div.className = "message " + (m.from === "admin" ? "mine" : "");
+    div.textContent = m.text;
+    box.appendChild(div);
+  });
+  box.scrollTop = box.scrollHeight;
+}
+
+async function sendAdminMessage() {
+  if (!isAdminUser) return;
+  const email = $("adminMsgCustomer").value;
+  const input = $("adminChatInput");
+  const text = input.value.trim();
+  if (!email || !text) return;
+
+  const cust = adminCustomers.find(c => c.email === email);
+  if (!cust) return;
+  cust.messages = cust.messages || [];
+  cust.messages.push({ from: "admin", text, time: new Date().toLocaleTimeString() });
+
+  await fetch(`${API_URL}/api/admin/update-customer`, {
+    method: "POST",
+    headers: authHeaders(),
+    body: JSON.stringify({ customerEmail: email, messages: cust.messages })
+  });
+
+  input.value = "";
+  renderAdminAll();
+}
+$("adminChatInput").addEventListener("keydown", e => { if (e.key === "Enter") sendAdminMessage(); });
+
+// --- CUSTOMER FUNCTIONS ---
+function updateCustomerStats() {
+  const d = getData();
+  $("custOrderStat").textContent = d.orders.filter(x => !x.done).length;
+  $("custServiceStat").textContent = d.serviceRequests.length;
+  $("custMsgStat").textContent = d.messages.length;
 }
 
 function getLocation(){
@@ -844,6 +999,10 @@ function getLocation(){
  navigator.geolocation.getCurrentPosition(pos=>{
   const lat=pos.coords.latitude,lon=pos.coords.longitude;
   const link="https://maps.google.com/?q="+lat+","+lon;
+  const d = getData();
+  d.lastLocation = { lat, lon, updatedAt: new Date().toISOString() };
+  saveData();
+  $("custGpsStat").textContent = "Updated";
   box.textContent="Location received. ";
   const a=document.createElement("a");
   a.href=link;a.target="_blank";a.rel="noopener";a.textContent="View on Google Maps";
@@ -857,7 +1016,7 @@ function getLocation(){
 
 function emergency(){
  const d=getData();
- if(!d.contactPhone){ alert("Please add a trusted contact in Settings first."); showPage("more"); return; }
+ if(!d.contactPhone){ alert("Please add a trusted contact in More first."); showPage("more"); return; }
  if(!confirm("Open your messaging app to contact your trusted person?"))return;
 
  const send=locationText=>{
@@ -871,27 +1030,6 @@ function emergency(){
  }else send("I could not share my location.");
 }
 
-function addMedicine(){
- const name=$("medName").value.trim(),time=$("medTime").value;
- if(!name||!time){alert("Enter a reminder and time.");return}
- const d=getData();d.medicines=d.medicines||[];
- d.medicines.push({name,time});saveData();
- $("medName").value="";$("medTime").value="";
- renderMedicine();updateStats();
-}
-function renderMedicine(){
- const list=$("medicineList");list.replaceChildren();
- (getData().medicines||[]).forEach((m,i)=>{
-  const div=document.createElement("div");div.className="item";
-  const text=document.createElement("span");text.textContent=m.name+" · "+m.time;
-  const btn=document.createElement("button");btn.className="action danger";btn.textContent="Remove";
-  btn.onclick=()=>{
-   const d=getData();d.medicines.splice(i,1);saveData();renderMedicine();updateStats();
-  };
-  div.append(text,btn);list.appendChild(div);
- });
-}
-
 function previewGroceryImage(event) {
   const file = event.target.files[0];
   const preview = $("groceryImagePreview");
@@ -899,7 +1037,6 @@ function previewGroceryImage(event) {
   selectedGroceryFile = null;
 
   if (!file) return;
-
   if (file.size > 2 * 1024 * 1024) {
     alert("Please choose an image smaller than 2MB.");
     event.target.value = "";
@@ -915,7 +1052,7 @@ function previewGroceryImage(event) {
   preview.appendChild(img);
 }
 
-async function addGrocery(){
+async function addOrder(){
  const name=$("groceryInput").value.trim();
  if(!name){alert("Please enter an item name.");return}
 
@@ -936,31 +1073,32 @@ async function addGrocery(){
        const uploaded = await res.json();
        imageUrl = uploaded.url || "";
      } else {
-       alert("Image upload failed; saving item without image.");
+       alert("Image upload failed; saving order without image.");
      }
    } catch {
-     alert("Image upload failed; saving item without image.");
+     alert("Image upload failed; saving order without image.");
    }
  }
 
- const d=getData();d.groceries=d.groceries||[];
- d.groceries.push({name, image: imageUrl, done:false});
+ const d=getData();
+ d.orders.push({name, image: imageUrl, done:false});
  await saveData();
 
  $("groceryInput").value=""; $("groceryImage").value="";
  $("groceryImagePreview").replaceChildren(); selectedGroceryFile = null;
  btn.disabled = false;
- renderGroceries();updateStats();
+ renderOrders();
+ updateCustomerStats();
 }
 
-function renderGroceries(){
+function renderOrders(){
  const list=$("groceryList");list.replaceChildren();
- const items = getData().groceries||[];
- if(items.length===0){ list.innerHTML="<p style='color:var(--text-muted);font-size:14px;'>No items yet.</p>"; return; }
+ const items = getData().orders;
+ if(!items.length){ list.innerHTML="<p style='color:var(--text-muted);font-size:14px;'>No orders yet.</p>"; return; }
 
  items.forEach((g,i)=>{
   const div=document.createElement("div");div.className="grocery-item";
-  
+
   if(g.image){
     const img=document.createElement("img"); img.src=g.image; img.className="grocery-img"; div.appendChild(img);
   } else {
@@ -970,65 +1108,73 @@ function renderGroceries(){
   const content=document.createElement("div"); content.className="grocery-content";
   const label=document.createElement("label"); label.style.display="flex"; label.style.alignItems="center"; label.style.cursor="pointer";
   const check=document.createElement("input");check.type="checkbox";check.checked=g.done;check.style.marginRight="12px";check.style.transform="scale(1.2)";
-  check.onchange=()=>{ const d=getData();d.groceries[i].done=check.checked;saveData();renderGroceries();updateStats(); };
+  check.onchange=()=>{ const d=getData();d.orders[i].done=check.checked;saveData();renderOrders();updateCustomerStats(); };
   label.append(check,document.createTextNode(g.name));
   if(g.done){ label.style.textDecoration="line-through"; label.style.color="var(--text-muted)"; }
   content.appendChild(label); div.appendChild(content);
 
   const btn=document.createElement("button");btn.className="action danger";btn.textContent="Remove";
-  btn.onclick=()=>{ const d=getData();d.groceries.splice(i,1);saveData();renderGroceries();updateStats(); };
+  btn.onclick=()=>{ const d=getData();d.orders.splice(i,1);saveData();renderOrders();updateCustomerStats(); };
   div.appendChild(btn); list.appendChild(div);
  });
 }
 
-function saveMeals(){
- const d=getData();
- d.meals={breakfast:$("breakfast").value,lunch:$("lunch").value,dinner:$("dinner").value};
- saveData();$("mealResult").textContent="Your meal plan has been saved.";
+function serviceRequest(service){
+ const d = getData();
+ d.serviceRequests.push({ service, status: "Pending", createdAt: new Date().toLocaleString() });
+ saveData();
+ renderServices();
+ updateCustomerStats();
+}
+
+function renderServices(){
+ const list = $("serviceList");
+ list.replaceChildren();
+ const reqs = getData().serviceRequests;
+ if(!reqs.length){ list.innerHTML="<p style='color:var(--text-muted);font-size:14px;'>No service requests yet.</p>"; return; }
+
+ reqs.forEach((s, i) => {
+  const div = document.createElement("div");
+  div.className = "item";
+  const done = s.status === "Completed";
+  div.innerHTML = `<span><strong>${s.service}</strong> <span class="status-pill ${done ? "done" : ""}">${s.status || "Pending"}</span></span>`;
+  const btn = document.createElement("button");
+  btn.className = "action danger";
+  btn.textContent = "Cancel";
+  btn.onclick = () => { const d=getData();d.serviceRequests.splice(i,1);saveData();renderServices();updateCustomerStats(); };
+  div.appendChild(btn);
+  list.appendChild(div);
+ });
+}
+
+function renderChat(){
+ const box = $("chatbox");
+ box.replaceChildren();
+ const msgs = getData().messages;
+ if(!msgs.length){
+  box.innerHTML = "<div class='message'>Send a message to Admin.</div>";
+  return;
+ }
+ msgs.forEach(m => {
+  const div = document.createElement("div");
+  div.className = "message " + (m.from === "user" ? "mine" : "");
+  div.textContent = (m.from === "admin" ? "Admin: " : "") + m.text;
+  box.appendChild(div);
+ });
+ box.scrollTop = box.scrollHeight;
 }
 
 function sendChat(){
  const input=$("chatInput"),value=input.value.trim();
  if(!value)return;
- const msg=document.createElement("div"); msg.className="message mine"; msg.textContent=value;
- $("chatbox").appendChild(msg); input.value=""; $("chatbox").scrollTop=$("chatbox").scrollHeight;
+ const d = getData();
+ d.messages.push({ from: "user", text: value, time: new Date().toLocaleTimeString() });
+ saveData();
+ input.value="";
+ renderChat();
+ updateCustomerStats();
 }
 $("chatInput").addEventListener("keydown",e=>{if(e.key==="Enter")sendChat()});
-
-function joinGroup(name){
- $("groupResult").classList.remove("hidden");
- $("groupResult").textContent="You selected the "+name+" group. Saved.";
- const d=getData(); d.group=name; saveData();
-}
-
-function setMood(mood,button){
- document.querySelectorAll(".mood").forEach(b=>b.classList.remove("selected"));
- button.classList.add("selected");
- const d=getData();d.mood=mood;d.moodDate=keyToday();
- saveData();
- $("moodResult").textContent="Your mood today: "+mood+". Take care of yourself.";
- updateStats();
-}
-
-function breathing(){
- breathingOn=!breathingOn; clearInterval(breathingTimer);
- if(!breathingOn){
-  $("breathText").textContent="Take a moment for yourself.";
-  $("breathCircle").style.transform="scale(1)"; $("breathCircle").textContent="Breathe"; return;
- }
- let phase=0; const steps=[["Breathe in slowly",1.3,"In"],["Breathe out slowly",1,"Out"]];
- function step(){
-  const s=steps[phase]; $("breathText").textContent=s[0];
-  $("breathCircle").textContent=s[2]; $("breathCircle").style.transform="scale("+s[1]+")";
-  phase=(phase+1)%2;
- }
- step();breathingTimer=setInterval(step,4000);
-}
-
-function serviceRequest(name){
- $("serviceResult").classList.remove("hidden");
- $("serviceResult").textContent="You selected "+name+". Actual booking requires a verified provider.";
-}
 
 function saveContact(){
  const d=getData();
@@ -1043,13 +1189,9 @@ function loadData(){
  $("contactName").value=d.contactName||"";
  $("contactPhone").value=d.contactPhone||"";
  $("contactResult").textContent=d.contactPhone?"Saved contact: "+(d.contactName||"Contact")+" · "+d.contactPhone:"No contact saved.";
- $("checkResult").textContent=d.checkDate===keyToday()?"✓ You have already checked in today.":"Your check-in is waiting.";
- $("moodResult").textContent=d.moodDate===keyToday()?"Your mood today: "+d.mood:"Your mood is private.";
- if(d.meals){
-  $("breakfast").value=d.meals.breakfast||""; $("lunch").value=d.meals.lunch||""; $("dinner").value=d.meals.dinner||"";
-  $("mealResult").textContent="Your saved meal plan is ready.";
- }
- renderMedicine();renderGroceries();
+ renderOrders();
+ renderServices();
+ renderChat();
 }
 </script>
 </body>
