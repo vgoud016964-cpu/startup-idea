@@ -1,39 +1,28 @@
+const CACHE_NAME = 'solocare-v1';
+
 self.addEventListener('install', event => {
+  event.waitUntil(
+    caches.open(CACHE_NAME).then(cache => cache.addAll([
+      './',
+      './index.html',
+      './manifest.json',
+      './logo.png'
+    ])).catch(() => {})
+  );
   self.skipWaiting();
 });
 
 self.addEventListener('activate', event => {
-  event.waitUntil(self.clients.claim());
-});
-
-self.addEventListener('push', event => {
-  let payload = { title: 'SOLOCARE Reminder', body: 'You have a scheduled reminder.' };
-  try {
-    if (event.data) {
-      payload = event.data.json();
-    }
-  } catch {
-    if (event.data) payload.body = event.data.text();
-  }
-
   event.waitUntil(
-    self.registration.showNotification(payload.title || 'SOLOCARE', {
-      body: payload.body || '',
-      icon: './logo.png',
-      badge: './logo.png',
-      vibrate: [200, 100, 200]
-    })
+    caches.keys().then(keys =>
+      Promise.all(keys.filter(k => k !== CACHE_NAME).map(k => caches.delete(k)))
+    ).then(() => self.clients.claim())
   );
 });
 
-self.addEventListener('notificationclick', event => {
-  event.notification.close();
-  event.waitUntil(
-    self.clients.matchAll({ type: 'window', includeUncontrolled: true }).then(clientList => {
-      for (const client of clientList) {
-        if ('focus' in client) return client.focus();
-      }
-      if (self.clients.openWindow) return self.clients.openWindow('./index.html');
-    })
+self.addEventListener('fetch', event => {
+  if (event.request.method !== 'GET') return;
+  event.respondWith(
+    fetch(event.request).catch(() => caches.match(event.request))
   );
 });
