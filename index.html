@@ -226,9 +226,6 @@ h1, h2, h3, .logo-text { font-family: 'Manrope', sans-serif; }
 .card:hover a::after { transform: translateX(4px); }
 
 .panel { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius-lg); padding: 32px; margin-bottom: 24px; box-shadow: var(--shadow-sm); }
-.panel-heading { display: flex; align-items: center; gap: 12px; margin-bottom: 12px; }
-.panel-heading h3 { margin-bottom: 0; }
-.health-emblem { width: 42px; height: 42px; flex-shrink: 0; display: inline-block; }
 .panel h3 { font-size: 24px; font-weight: 800; margin-bottom: 12px; color: var(--text-main); letter-spacing: -0.5px; }
 .panel p { color: var(--text-muted); font-size: 15px; line-height: 1.6; margin-bottom: 20px; font-weight: 500; }
 
@@ -457,18 +454,7 @@ footer { text-align: center; color: var(--text-muted); font-size: 13px; padding:
 
   <section class="page" id="health">
    <div class="panel">
-    <div class="panel-heading">
-     <svg class="health-emblem" viewBox="0 0 64 64" fill="none" aria-hidden="true">
-      <path d="M12 14C12 12.8954 12.8954 12 14 12H24C25.1046 12 26 12.8954 26 14V24C26 25.1046 25.1046 26 24 26H14C12.8954 26 12 25.1046 12 24V14Z" fill="#EF4444"/>
-      <path d="M17.5 14.5H20.5V17.5H23.5V20.5H20.5V23.5H17.5V20.5H14.5V17.5H17.5V14.5Z" fill="#FFFFFF"/>
-      <path d="M32 23.5C29.5 20.5 25 20.5 22.5 23.2C20 25.9 20.3 30.2 23.2 32.8L32 41L40.8 32.8C43.7 30.2 44 25.9 41.5 23.2C39 20.5 34.5 20.5 32 23.5Z" fill="#E11D48"/>
-      <rect x="30.5" y="25.5" width="3" height="8" rx="1" fill="#FFFFFF"/>
-      <rect x="28" y="28" width="8" height="3" rx="1" fill="#FFFFFF"/>
-      <path d="M10 38C10 36.2 12 35.5 13.5 36.8L22 44.2C23.5 45.5 25.5 46 27.5 46H43C44.7 46 46 47.3 46 49C46 50.7 44.7 52 43 52H25C21.5 52 18.2 50.7 15.6 48.4L10.8 44.2C10.3 43.7 10 43.1 10 42.4V38Z" fill="#F2B89B"/>
-      <path d="M54 38C54 36.2 52 35.5 50.5 36.8L42 44.2C40.5 45.5 38.5 46 36.5 46H21C19.3 46 18 47.3 18 49C18 50.7 19.3 52 21 52H39C42.5 52 45.8 50.7 48.4 48.4L53.2 44.2C53.7 43.7 54 43.1 54 42.4V38Z" fill="#E5A282"/>
-     </svg>
-     <h3>Medicine & Appointment Reminders</h3>
-    </div>
+    <h3>Medicine & Appointment Reminders</h3>
     <div class="field"><label>Medicine or appointment name</label><input id="medName" placeholder="Enter reminder name"></div>
     <div class="field"><label>Reminder time</label><input id="medTime" type="time"></div>
     <button class="action" onclick="addMedicine()">+ ADD REMINDER</button>
@@ -973,7 +959,7 @@ function loadData(){
  $("checkResult").textContent=d.checkDate===keyToday()?"✓ You have already checked in today.":"Your check-in is waiting.";
  $("moodResult").textContent=d.moodDate===keyToday()?"Your mood today: "+d.mood:"Your mood is private.";
  if(d.meals){
-  $("breakfast").value=d.meals.breakfast||""; $("lunch").value=d.meals.lunch||""; $("dinner").value=d.meals.dinner||";
+  $("breakfast").value=d.meals.breakfast||""; $("lunch").value=d.meals.lunch||""; $("dinner").value=d.meals.dinner||"";
   $("mealResult").textContent="Your saved meal plan is ready.";
  }
  renderMedicine();renderGroceries();
