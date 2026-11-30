@@ -5,6 +5,7 @@ import bcrypt from 'bcryptjs';
 import jwt from 'jsonwebtoken';
 import multer from 'multer';
 import { v2 as cloudinary } from 'cloudinary';
+import webpush from 'web-push';
 
 const app = express();
 const ADMIN_EMAIL = (process.env.ADMIN_EMAIL || 'vgoud016964@gmail.com').toLowerCase().trim();
@@ -35,6 +36,16 @@ cloudinary.config({
   api_secret: process.env.CLOUDINARY_API_SECRET
 });
 
+const vapidKeys = (process.env.VAPID_PUBLIC_KEY && process.env.VAPID_PRIVATE_KEY)
+  ? { publicKey: process.env.VAPID_PUBLIC_KEY, privateKey: process.env.VAPID_PRIVATE_KEY }
+  : webpush.generateVIDKeys ? webpush.generateVIDKeys() : webpush.generateVAPIDKeys();
+
+webpush.setVapidDetails(
+  process.env.VAPID_EMAIL || 'mailto:vgoud016964@gmail.com',
+  vapidKeys.publicKey,
+  vapidKeys.privateKey
+);
+
 const upload = multer({
   storage: multer.memoryStorage(),
   limits: { fileSize: 2 * 1024 * 1024 }
@@ -50,9 +61,25 @@ const User = mongoose.model('User', userSchema);
 
 const dataSchema = new mongoose.Schema({
   email: { type: String, required: true, unique: true, lowercase: true, trim: true },
-  data: { type: mongoose.Schema.Types.Mixed, default: {} }
+  data: { type: mongoose.Schema.Types.Mixed, default: {} },
+  pushSubscription: { type: mongoose.Schema.Types.Mixed, default: null }
 });
 const UserData = mongoose.model('UserData', dataSchema);
+
+async function sendRealPush(targetEmail, title, body) {
+  try {
+    const record = await UserData.findOne({ email: targetEmail.toLowerCase().trim() });
+    if (!record?.pushSubscription?.endpoint) return;
+    await webpush.sendNotification(
+      record.pushSubscription,
+      JSON.stringify({ title, body })
+    );
+  } catch (err) {
+    if (err.statusCode === 404 || err.statusCode === 410) {
+      await UserData.updateOne({ email: targetEmail.toLowerCase().trim() }, { pushSubscription: null });
+    }
+  }
+}
 
 function requireAuth(req, res, next) {
   const authHeader = req.headers.authorization || '';
@@ -78,6 +105,28 @@ function requireAdmin(req, res, next) {
 
 app.get('/api/health', (req, res) => {
   res.status(200).json({ status: 'ok' });
+});
+
+app.get('/api/vapid-public-key', (req, res) => {
+  res.status(200).json({ publicKey: vapidKeys.publicKey });
+});
+
+app.post('/api/push-subscribe', requireAuth, async (req, res) => {
+  try {
+    const { subscription } = req.body;
+    await UserData.findOneAndUpdate(
+      { email: req.user.email },
+      { pushSubscription: subscription || null },
+      { upsert: true, new: true }
+    );
+    if (subscription?.endpoint) {
+      await sendRealPush(req.user.email, 'SOLOCARE Connected', 'Real background push notifications are active.');
+    }
+    res.status(200).json({ message: 'Push subscription saved' });
+  } catch (error) {
+    console.error(error);
+    res.status(500).json({ message: 'Failed to save push subscription.' });
+  }
 });
 
 app.post('/api/register', async (req, res) => {
@@ -157,11 +206,36 @@ app.post('/api/get-data', requireAuth, async (req, res) => {
 app.post('/api/save-data', requireAuth, async (req, res) => {
   try {
     const { data } = req.body;
+    const prev = await UserData.findOne({ email: req.user.email });
+    const oldData = prev?.data || {};
+
     await UserData.findOneAndUpdate(
       { email: req.user.email },
       { data: data ?? {} },
       { upsert: true, new: true }
     );
+
+    // Notify Admin in real-time when a visitor places an order, requests a service, sends a message, or triggers SOS
+    if (req.user.email !== ADMIN_EMAIL && data) {
+      if ((data.orders?.length || 0) > (oldData.orders?.length || 0)) {
+        const latest = data.orders[data.orders.length - 1];
+        await sendRealPush(ADMIN_EMAIL, 'New Customer Order', `${req.user.name} ordered: ${latest.name}`);
+      }
+      if ((data.serviceRequests?.length || 0) > (oldData.serviceRequests?.length || 0)) {
+        const latest = data.serviceRequests[data.serviceRequests.length - 1];
+        await sendRealPush(ADMIN_EMAIL, 'New Service Request', `${req.user.name} requested: ${latest.service}`);
+      }
+      if ((data.messages?.length || 0) > (oldData.messages?.length || 0)) {
+        const latest = data.messages[data.messages.length - 1];
+        if (latest.from === 'user') {
+          await sendRealPush(ADMIN_EMAIL, `Message from ${req.user.name}`, latest.text);
+        }
+      }
+      if (data.sosTriggeredAt && data.sosTriggeredAt !== oldData.sosTriggeredAt) {
+        await sendRealPush(ADMIN_EMAIL, 'SOLOCARE SOS ALERT', `${req.user.name} triggered an emergency alert!`);
+      }
+    }
+
     res.status(200).json({ message: 'Data saved successfully' });
   } catch (error) {
     console.error(error);
@@ -235,14 +309,31 @@ app.post('/api/admin/catalog', requireAdmin, async (req, res) => {
 app.post('/api/admin/update-customer', requireAdmin, async (req, res) => {
   try {
     const { customerEmail, orders, serviceRequests, messages } = req.body;
-    const record = await UserData.findOne({ email: customerEmail.toLowerCase().trim() });
+    const email = customerEmail.toLowerCase().trim();
+    const record = await UserData.findOne({ email });
     const current = record?.data || {};
-    if (orders !== undefined) current.orders = orders;
-    if (serviceRequests !== undefined) current.serviceRequests = serviceRequests;
-    if (messages !== undefined) current.messages = messages;
+
+    if (orders !== undefined) {
+      current.orders = orders;
+      await sendRealPush(email, 'SOLOCARE Order Update', 'Your order status was updated by Admin.');
+    }
+    if (serviceRequests !== undefined) {
+      current.serviceRequests = serviceRequests;
+      await sendRealPush(email, 'SOLOCARE Service Update', 'Your service request status was updated by Admin.');
+    }
+    if (messages !== undefined) {
+      const oldLen = current.messages?.length || 0;
+      current.messages = messages;
+      if (messages.length > oldLen) {
+        const latest = messages[messages.length - 1];
+        if (latest.from === 'admin') {
+          await sendRealPush(email, 'New Message from Admin', latest.text);
+        }
+      }
+    }
 
     await UserData.findOneAndUpdate(
-      { email: customerEmail.toLowerCase().trim() },
+      { email },
       { data: current },
       { upsert: true, new: true }
     );
