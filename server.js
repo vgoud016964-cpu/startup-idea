@@ -5,9 +5,9 @@ import bcrypt from 'bcryptjs';
 import jwt from 'jsonwebtoken';
 import multer from 'multer';
 import { v2 as cloudinary } from 'cloudinary';
-import webpush from 'web-push';
 
 const app = express();
+const ADMIN_EMAIL = (process.env.ADMIN_EMAIL || 'vgoud016964@gmail.com').toLowerCase().trim();
 
 const allowedOrigins = [
   'https://vgoud016964-cpu.github.io',
@@ -35,16 +35,6 @@ cloudinary.config({
   api_secret: process.env.CLOUDINARY_API_SECRET
 });
 
-const vapidKeys = (process.env.VAPID_PUBLIC_KEY && process.env.VAPID_PRIVATE_KEY)
-  ? { publicKey: process.env.VAPID_PUBLIC_KEY, privateKey: process.env.VAPID_PRIVATE_KEY }
-  : webpush.generateVAPIDKeys();
-
-webpush.setVapidDetails(
-  process.env.VAPID_EMAIL || 'mailto:vgoud016964@gmail.com',
-  vapidKeys.publicKey,
-  vapidKeys.privateKey
-);
-
 const upload = multer({
   storage: multer.memoryStorage(),
   limits: { fileSize: 2 * 1024 * 1024 }
@@ -53,15 +43,14 @@ const upload = multer({
 const userSchema = new mongoose.Schema({
   name: { type: String, required: true, trim: true },
   email: { type: String, required: true, unique: true, lowercase: true, trim: true },
-  password: { type: String, required: true }
+  password: { type: String, required: true },
+  createdAt: { type: Date, default: Date.now }
 });
 const User = mongoose.model('User', userSchema);
 
 const dataSchema = new mongoose.Schema({
   email: { type: String, required: true, unique: true, lowercase: true, trim: true },
-  data: { type: mongoose.Schema.Types.Mixed, default: {} },
-  pushSubscription: { type: mongoose.Schema.Types.Mixed, default: null },
-  lastSentMinute: { type: String, default: '' }
+  data: { type: mongoose.Schema.Types.Mixed, default: {} }
 });
 const UserData = mongoose.model('UserData', dataSchema);
 
@@ -78,27 +67,17 @@ function requireAuth(req, res, next) {
   }
 }
 
+function requireAdmin(req, res, next) {
+  requireAuth(req, res, () => {
+    if (req.user.email !== ADMIN_EMAIL) {
+      return res.status(403).json({ message: 'Admin access only.' });
+    }
+    next();
+  });
+}
+
 app.get('/api/health', (req, res) => {
   res.status(200).json({ status: 'ok' });
-});
-
-app.get('/api/vapid-public-key', (req, res) => {
-  res.status(200).json({ publicKey: vapidKeys.publicKey });
-});
-
-app.post('/api/push-subscribe', requireAuth, async (req, res) => {
-  try {
-    const { subscription } = req.body;
-    await UserData.findOneAndUpdate(
-      { email: req.user.email },
-      { pushSubscription: subscription || null },
-      { upsert: true, new: true }
-    );
-    res.status(200).json({ message: 'Push subscription saved' });
-  } catch (error) {
-    console.error(error);
-    res.status(500).json({ message: 'Failed to save push subscription.' });
-  }
 });
 
 app.post('/api/register', async (req, res) => {
@@ -119,10 +98,11 @@ app.post('/api/register', async (req, res) => {
 
     const hashedPassword = await bcrypt.hash(password, 10);
     await new User({ name, email, password: hashedPassword }).save();
-    await new UserData({ email, data: {} }).save();
+    await new UserData({ email, data: { orders: [], serviceRequests: [], messages: [] } }).save();
 
-    const token = jwt.sign({ email, name }, process.env.JWT_SECRET, { expiresIn: '7d' });
-    res.status(201).json({ message: 'Account created', name, token });
+    const isAdmin = email === ADMIN_EMAIL;
+    const token = jwt.sign({ email, name, isAdmin }, process.env.JWT_SECRET, { expiresIn: '7d' });
+    res.status(201).json({ message: 'Account created', name, isAdmin, token });
   } catch (error) {
     console.error(error);
     res.status(500).json({ message: 'Server error during registration.' });
@@ -144,8 +124,9 @@ app.post('/api/login', async (req, res) => {
     const isMatch = await bcrypt.compare(password, user.password);
     if (!isMatch) return res.status(400).json({ message: 'Incorrect email or password.' });
 
-    const token = jwt.sign({ email: user.email, name: user.name }, process.env.JWT_SECRET, { expiresIn: '7d' });
-    res.status(200).json({ message: 'Login successful', name: user.name, token });
+    const isAdmin = user.email === ADMIN_EMAIL;
+    const token = jwt.sign({ email: user.email, name: user.name, isAdmin }, process.env.JWT_SECRET, { expiresIn: '7d' });
+    res.status(200).json({ message: 'Login successful', name: user.name, isAdmin, token });
   } catch (error) {
     console.error(error);
     res.status(500).json({ message: 'Server error during login.' });
@@ -184,7 +165,7 @@ app.post('/api/upload', requireAuth, upload.single('image'), async (req, res) =>
     const b64 = Buffer.from(req.file.buffer).toString('base64');
     const dataURI = `data:${req.file.mimetype};base64,${b64}`;
 
-    const result = await cloudinary.uploader.upload(dataURI, { folder: 'solocare_groceries' });
+    const result = await cloudinary.uploader.upload(dataURI, { folder: 'solocare_orders' });
     res.status(200).json({ url: result.secure_url });
   } catch (error) {
     console.error(error);
@@ -192,43 +173,71 @@ app.post('/api/upload', requireAuth, upload.single('image'), async (req, res) =>
   }
 });
 
-setInterval(async () => {
+// --- ADMIN ENDPOINTS ---
+app.get('/api/admin/overview', requireAdmin, async (req, res) => {
   try {
-    const now = new Date(new Date().toLocaleString('en-US', { timeZone: 'Asia/Kolkata' }));
-    const hh = String(now.getHours()).padStart(2, '0');
-    const mm = String(now.getMinutes()).padStart(2, '0');
-    const currentTime = `${hh}:${mm}`;
-    const minuteStamp = `${now.toISOString().slice(0, 10)} ${currentTime}`;
+    const users = await User.find({}, { password: 0 }).sort({ createdAt: -1 });
+    const allData = await UserData.find({});
+    const dataMap = new Map(allData.map(d => [d.email, d.data || {}]));
 
-    const records = await UserData.find({
-      pushSubscription: { $ne: null },
-      'data.medicines.0': { $exists: true },
-      lastSentMinute: { $ne: minuteStamp }
-    });
+    const customers = users
+      .filter(u => u.email !== ADMIN_EMAIL)
+      .map(u => {
+        const d = dataMap.get(u.email) || {};
+        return {
+          name: u.name,
+          email: u.email,
+          createdAt: u.createdAt,
+          contactPhone: d.contactPhone || '',
+          lastLocation: d.lastLocation || null,
+          orders: d.orders || d.groceries || [],
+          serviceRequests: d.serviceRequests || [],
+          messages: d.messages || []
+        };
+      });
 
-    for (const doc of records) {
-      const dueMeds = (doc.data?.medicines || []).filter(m => m.time === currentTime);
-      if (dueMeds.length > 0 && doc.pushSubscription?.endpoint) {
-        const names = dueMeds.map(m => m.name).join(', ');
-        try {
-          await webpush.sendNotification(
-            doc.pushSubscription,
-            JSON.stringify({ title: 'SOLOCARE Reminder', body: `Time for: ${names}` })
-          );
-          doc.lastSentMinute = minuteStamp;
-          await doc.save();
-        } catch (err) {
-          if (err.statusCode === 404 || err.statusCode === 410) {
-            doc.pushSubscription = null;
-            await doc.save();
-          }
-        }
-      }
-    }
-  } catch (err) {
-    console.error('Reminder check error:', err);
+    res.status(200).json({ customers });
+  } catch (error) {
+    console.error(error);
+    res.status(500).json({ message: 'Failed to load admin data.' });
   }
-}, 30000);
+});
+
+app.post('/api/admin/update-customer', requireAdmin, async (req, res) => {
+  try {
+    const { customerEmail, orders, serviceRequests, messages } = req.body;
+    const record = await UserData.findOne({ email: customerEmail.toLowerCase().trim() });
+    const current = record?.data || {};
+    if (orders !== undefined) current.orders = orders;
+    if (serviceRequests !== undefined) current.serviceRequests = serviceRequests;
+    if (messages !== undefined) current.messages = messages;
+
+    await UserData.findOneAndUpdate(
+      { email: customerEmail.toLowerCase().trim() },
+      { data: current },
+      { upsert: true, new: true }
+    );
+    res.status(200).json({ message: 'Customer updated' });
+  } catch (error) {
+    console.error(error);
+    res.status(500).json({ message: 'Failed to update customer.' });
+  }
+});
+
+app.post('/api/admin/delete-customer', requireAdmin, async (req, res) => {
+  try {
+    const email = req.body.email?.toLowerCase().trim();
+    if (!email || email === ADMIN_EMAIL) {
+      return res.status(400).json({ message: 'Invalid customer email.' });
+    }
+    await User.deleteOne({ email });
+    await UserData.deleteOne({ email });
+    res.status(200).json({ message: 'Customer deleted' });
+  } catch (error) {
+    console.error(error);
+    res.status(500).json({ message: 'Failed to delete customer.' });
+  }
+});
 
 const PORT = process.env.PORT || 10000;
 app.listen(PORT, () => console.log(`SOLOCARE API running on port ${PORT}`));
