@@ -24,7 +24,7 @@ app.use(cors({
   }
 }));
 
-app.use(express.json({ limit: '2mb' }));
+app.use(express.json({ limit: '10mb' }));
 
 mongoose.connect(process.env.MONGO_URI)
   .then(() => console.log('MongoDB connected successfully'))
@@ -38,7 +38,7 @@ cloudinary.config({
 
 const vapidKeys = (process.env.VAPID_PUBLIC_KEY && process.env.VAPID_PRIVATE_KEY)
   ? { publicKey: process.env.VAPID_PUBLIC_KEY, privateKey: process.env.VAPID_PRIVATE_KEY }
-  : webpush.generateVIDKeys ? webpush.generateVIDKeys() : webpush.generateVAPIDKeys();
+  : webpush.generateVAPIDKeys();
 
 webpush.setVapidDetails(
   process.env.VAPID_EMAIL || 'mailto:vgoud016964@gmail.com',
@@ -48,7 +48,7 @@ webpush.setVapidDetails(
 
 const upload = multer({
   storage: multer.memoryStorage(),
-  limits: { fileSize: 2 * 1024 * 1024 }
+  limits: { fileSize: 10 * 1024 * 1024 }
 });
 
 const userSchema = new mongoose.Schema({
@@ -215,7 +215,6 @@ app.post('/api/save-data', requireAuth, async (req, res) => {
       { upsert: true, new: true }
     );
 
-    // Notify Admin in real-time when a visitor places an order, requests a service, sends a message, or triggers SOS
     if (req.user.email !== ADMIN_EMAIL && data) {
       if ((data.orders?.length || 0) > (oldData.orders?.length || 0)) {
         const latest = data.orders[data.orders.length - 1];
