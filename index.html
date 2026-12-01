@@ -572,7 +572,6 @@ footer { text-align: center; color: var(--text-muted); font-size: 13px; padding:
 "use strict";
 
 const $ = id => document.getElementById(id);
-const ADMIN_EMAIL = "vgoud016964@gmail.com";
 let currentEmail = "";
 let authToken = "";
 let isAdminUser = false;
@@ -753,7 +752,7 @@ $("registerForm").addEventListener("submit", async function(e){
 
    currentEmail = email;
    authToken = data.token || "";
-   isAdminUser = email === ADMIN_EMAIL;
+   isAdminUser = Boolean(data.isAdmin);
    if (authToken) {
      localStorage.setItem("solocare_token", authToken);
      localStorage.setItem("solocare_name", name);
@@ -786,7 +785,7 @@ $("loginForm").addEventListener("submit", async function(e){
 
    currentEmail = email;
    authToken = data.token || "";
-   isAdminUser = email === ADMIN_EMAIL;
+   isAdminUser = Boolean(data.isAdmin);
    if (authToken) {
      localStorage.setItem("solocare_token", authToken);
      localStorage.setItem("solocare_name", data.name);
@@ -805,8 +804,8 @@ async function openDashboard(name){
    const payload = parseJwtPayload(authToken);
    if (!currentEmail) currentEmail = (payload.email || "").toLowerCase().trim();
    if (!name) name = payload.name || localStorage.getItem("solocare_name") || "Friend";
+   if (typeof payload.isAdmin === "boolean") isAdminUser = payload.isAdmin;
  }
- isAdminUser = currentEmail === ADMIN_EMAIL;
 
  $("auth").style.display="none";
  $("dashboard").style.display="block";
