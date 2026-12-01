@@ -512,6 +512,35 @@ app.post('/api/admin/broadcast', requireAdmin, async (req, res) => {
   }
 });
 
+app.post('/api/admin/delete-broadcast', requireAdmin, async (req, res) => {
+  try {
+    const index = Number(req.body.index);
+    const record = await UserData.findOne({ email: PRIMARY_ADMIN_EMAIL });
+    const current = record?.data || {};
+    const announcements = Array.isArray(current.announcements)
+      ? current.announcements
+      : [];
+
+    if (!Number.isInteger(index) || index < 0 || index >= announcements.length) {
+      return res.status(400).json({ message: 'Invalid announcement index.' });
+    }
+
+    announcements.splice(index, 1);
+    current.announcements = announcements;
+
+    await UserData.findOneAndUpdate(
+      { email: PRIMARY_ADMIN_EMAIL },
+      { data: current },
+      { upsert: true, new: true }
+    );
+
+    return res.status(200).json({ message: 'Announcement deleted', announcements });
+  } catch (error) {
+    console.error(error);
+    return res.status(500).json({ message: 'Failed to delete announcement.' });
+  }
+});
+
 app.post('/api/admin/update-customer', requireAdmin, async (req, res) => {
   try {
     const { customerEmail, orders, serviceRequests, messages } = req.body;
