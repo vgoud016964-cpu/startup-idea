@@ -1,4 +1,4 @@
-const CACHE_NAME = 'solocare-v1';
+const CACHE_NAME = 'solocare-v2';
 
 self.addEventListener('install', event => {
   event.waitUntil(
@@ -6,7 +6,9 @@ self.addEventListener('install', event => {
       './',
       './index.html',
       './manifest.json',
-      './logo.png'
+      './logo.png',
+      './icon-192.png',
+      './icon-512.png'
     ])).catch(() => {})
   );
   self.skipWaiting();
