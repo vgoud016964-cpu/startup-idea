@@ -9,54 +9,53 @@ import webpush from 'web-push';
 
 const app = express();
 
-const rawAdminEmails = process.env.ADMIN_EMAILS || process.env.ADMIN_EMAIL || 'vgoud016964@gmail.com';
+const rawAdminEmails =
+  process.env.ADMIN_EMAILS || process.env.ADMIN_EMAIL || 'vgoud016964@gmail.com';
+
 const ADMIN_EMAILS = new Set(
   rawAdminEmails
     .split(',')
-    .map(email => email.trim().toLowerCase())
+    .map((email) => email.trim().toLowerCase())
     .filter(Boolean)
 );
+
 const PRIMARY_ADMIN_EMAIL = [...ADMIN_EMAILS][0] || 'vgoud016964@gmail.com';
 
 function isAdminEmail(email) {
-  return Boolean(email && ADMIN_EMAILS.has(email.trim().toLowerCase()));
-}
-
-async function notifyAllAdmins(title, body) {
-  for (const adminEmail of ADMIN_EMAILS) {
-    await sendRealPush(adminEmail, title, body);
-  }
+  return Boolean(email && ADMIN_EMAILS.has(String(email).trim().toLowerCase()));
 }
 
 const allowedOrigins = [
   'https://vgoud016964-cpu.github.io',
-  process.env.FRONTEND_URL
+  process.env.FRONTEND_URL,
 ].filter(Boolean);
 
-app.use(cors({
-  origin(origin, callback) {
-    if (!origin || allowedOrigins.includes(origin)) {
-      return callback(null, true);
-    }
-    return callback(new Error('Origin not allowed by CORS'));
-  }
-}));
+app.use(
+  cors({
+    origin(origin, callback) {
+      if (!origin || allowedOrigins.includes(origin)) {
+        return callback(null, true);
+      }
+      return callback(new Error('Origin not allowed by CORS'));
+    },
+  })
+);
 
 app.use(express.json({ limit: '10mb' }));
-
-mongoose.connect(process.env.MONGO_URI)
-  .then(() => console.log('MongoDB connected successfully'))
-  .catch(err => console.error('MongoDB connection error:', err));
 
 cloudinary.config({
   cloud_name: process.env.CLOUDINARY_CLOUD_NAME,
   api_key: process.env.CLOUDINARY_API_KEY,
-  api_secret: process.env.CLOUDINARY_API_SECRET
+  api_secret: process.env.CLOUDINARY_API_SECRET,
 });
 
-const vapidKeys = (process.env.VAPID_PUBLIC_KEY && process.env.VAPID_PRIVATE_KEY)
-  ? { publicKey: process.env.VAPID_PUBLIC_KEY, privateKey: process.env.VAPID_PRIVATE_KEY }
-  : webpush.generateVAPIDKeys();
+const vapidKeys =
+  process.env.VAPID_PUBLIC_KEY && process.env.VAPID_PRIVATE_KEY
+    ? {
+        publicKey: process.env.VAPID_PUBLIC_KEY,
+        privateKey: process.env.VAPID_PRIVATE_KEY,
+      }
+    : webpush.generateVAPIDKeys();
 
 webpush.setVapidDetails(
   process.env.VAPID_EMAIL || 'mailto:vgoud016964@gmail.com',
@@ -66,27 +65,41 @@ webpush.setVapidDetails(
 
 const upload = multer({
   storage: multer.memoryStorage(),
-  limits: { fileSize: 10 * 1024 * 1024 }
+  limits: { fileSize: 10 * 1024 * 1024 },
 });
 
 const userSchema = new mongoose.Schema({
   name: { type: String, required: true, trim: true },
-  email: { type: String, required: true, unique: true, lowercase: true, trim: true },
+  email: {
+    type: String,
+    required: true,
+    unique: true,
+    lowercase: true,
+    trim: true,
+  },
   password: { type: String, required: true },
-  createdAt: { type: Date, default: Date.now }
+  createdAt: { type: Date, default: Date.now },
 });
 const User = mongoose.model('User', userSchema);
 
 const dataSchema = new mongoose.Schema({
-  email: { type: String, required: true, unique: true, lowercase: true, trim: true },
+  email: {
+    type: String,
+    required: true,
+    unique: true,
+    lowercase: true,
+    trim: true,
+  },
   data: { type: mongoose.Schema.Types.Mixed, default: {} },
-  pushSubscription: { type: mongoose.Schema.Types.Mixed, default: null }
+  pushSubscription: { type: mongoose.Schema.Types.Mixed, default: null },
 });
 const UserData = mongoose.model('UserData', dataSchema);
 
 async function sendRealPush(targetEmail, title, body) {
   try {
-    const record = await UserData.findOne({ email: targetEmail.toLowerCase().trim() });
+    const cleanEmail = String(targetEmail || '').toLowerCase().trim();
+    if (!cleanEmail) return;
+    const record = await UserData.findOne({ email: cleanEmail });
     if (!record?.pushSubscription?.endpoint) return;
     await webpush.sendNotification(
       record.pushSubscription,
@@ -94,19 +107,30 @@ async function sendRealPush(targetEmail, title, body) {
     );
   } catch (err) {
     if (err.statusCode === 404 || err.statusCode === 410) {
-      await UserData.updateOne({ email: targetEmail.toLowerCase().trim() }, { pushSubscription: null });
+      await UserData.updateOne(
+        { email: String(targetEmail).toLowerCase().trim() },
+        { pushSubscription: null }
+      );
     }
+  }
+}
+
+async function notifyAllAdmins(title, body) {
+  for (const adminEmail of ADMIN_EMAILS) {
+    await sendRealPush(adminEmail, title, body);
   }
 }
 
 function requireAuth(req, res, next) {
   const authHeader = req.headers.authorization || '';
   const token = authHeader.startsWith('Bearer ') ? authHeader.slice(7) : null;
-  if (!token) return res.status(401).json({ message: 'Authentication required.' });
+  if (!token) {
+    return res.status(401).json({ message: 'Authentication required.' });
+  }
 
   try {
     req.user = jwt.verify(token, process.env.JWT_SECRET);
-    next();
+    return next();
   } catch {
     return res.status(401).json({ message: 'Invalid or expired token.' });
   }
@@ -117,7 +141,7 @@ function requireAdmin(req, res, next) {
     if (!isAdminEmail(req.user.email)) {
       return res.status(403).json({ message: 'Admin access only.' });
     }
-    next();
+    return next();
   });
 }
 
@@ -138,12 +162,16 @@ app.post('/api/push-subscribe', requireAuth, async (req, res) => {
       { upsert: true, new: true }
     );
     if (subscription?.endpoint) {
-      await sendRealPush(req.user.email, 'SOLOCARE Connected', 'Real background push notifications are active.');
+      await sendRealPush(
+        req.user.email,
+        'SOLOCARE Connected',
+        'Real background push notifications are active.'
+      );
     }
-    res.status(200).json({ message: 'Push subscription saved' });
+    return res.status(200).json({ message: 'Push subscription saved' });
   } catch (error) {
     console.error(error);
-    res.status(500).json({ message: 'Failed to save push subscription.' });
+    return res.status(500).json({ message: 'Failed to save push subscription.' });
   }
 });
 
@@ -154,25 +182,38 @@ app.post('/api/register', async (req, res) => {
     const password = req.body.password;
 
     if (!name || !email || !password) {
-      return res.status(400).json({ message: 'Name, email, and password are required.' });
+      return res
+        .status(400)
+        .json({ message: 'Name, email, and password are required.' });
     }
     if (password.length < 6) {
-      return res.status(400).json({ message: 'Password must be at least 6 characters.' });
+      return res
+        .status(400)
+        .json({ message: 'Password must be at least 6 characters.' });
     }
 
     const existingUser = await User.findOne({ email });
-    if (existingUser) return res.status(400).json({ message: 'Account already exists.' });
+    if (existingUser) {
+      return res.status(400).json({ message: 'Account already exists.' });
+    }
 
     const hashedPassword = await bcrypt.hash(password, 10);
     await new User({ name, email, password: hashedPassword }).save();
-    await new UserData({ email, data: { orders: [], serviceRequests: [], messages: [] } }).save();
+    await new UserData({
+      email,
+      data: { orders: [], serviceRequests: [], messages: [] },
+    }).save();
 
     const isAdmin = isAdminEmail(email);
-    const token = jwt.sign({ email, name, isAdmin }, process.env.JWT_SECRET, { expiresIn: '7d' });
-    res.status(201).json({ message: 'Account created', name, isAdmin, token });
+    const token = jwt.sign({ email, name, isAdmin }, process.env.JWT_SECRET, {
+      expiresIn: '7d',
+    });
+    return res
+      .status(201)
+      .json({ message: 'Account created', name, isAdmin, token });
   } catch (error) {
     console.error(error);
-    res.status(500).json({ message: 'Server error during registration.' });
+    return res.status(500).json({ message: 'Server error during registration.' });
   }
 });
 
@@ -182,31 +223,43 @@ app.post('/api/login', async (req, res) => {
     const password = req.body.password;
 
     if (!email || !password) {
-      return res.status(400).json({ message: 'Email and password are required.' });
+      return res
+        .status(400)
+        .json({ message: 'Email and password are required.' });
     }
 
     const user = await User.findOne({ email });
-    if (!user) return res.status(400).json({ message: 'Incorrect email or password.' });
+    if (!user) {
+      return res.status(400).json({ message: 'Incorrect email or password.' });
+    }
 
     const isMatch = await bcrypt.compare(password, user.password);
-    if (!isMatch) return res.status(400).json({ message: 'Incorrect email or password.' });
+    if (!isMatch) {
+      return res.status(400).json({ message: 'Incorrect email or password.' });
+    }
 
     const isAdmin = isAdminEmail(user.email);
-    const token = jwt.sign({ email: user.email, name: user.name, isAdmin }, process.env.JWT_SECRET, { expiresIn: '7d' });
-    res.status(200).json({ message: 'Login successful', name: user.name, isAdmin, token });
+    const token = jwt.sign(
+      { email: user.email, name: user.name, isAdmin },
+      process.env.JWT_SECRET,
+      { expiresIn: '7d' }
+    );
+    return res
+      .status(200)
+      .json({ message: 'Login successful', name: user.name, isAdmin, token });
   } catch (error) {
     console.error(error);
-    res.status(500).json({ message: 'Server error during login.' });
+    return res.status(500).json({ message: 'Server error during login.' });
   }
 });
 
 app.get('/api/catalog', requireAuth, async (req, res) => {
   try {
     const adminRecord = await UserData.findOne({ email: PRIMARY_ADMIN_EMAIL });
-    res.status(200).json({ items: adminRecord?.data?.catalog || [] });
+    return res.status(200).json({ items: adminRecord?.data?.catalog || [] });
   } catch (error) {
     console.error(error);
-    res.status(500).json({ message: 'Failed to fetch catalog.' });
+    return res.status(500).json({ message: 'Failed to fetch catalog.' });
   }
 });
 
@@ -214,10 +267,10 @@ app.post('/api/get-data', requireAuth, async (req, res) => {
   try {
     const userData = await UserData.findOne({ email: req.user.email });
     if (!userData) return res.status(200).json({});
-    res.status(200).json(userData.data || {});
+    return res.status(200).json(userData.data || {});
   } catch (error) {
     console.error(error);
-    res.status(500).json({ message: 'Server error fetching data.' });
+    return res.status(500).json({ message: 'Server error fetching data.' });
   }
 });
 
@@ -236,11 +289,20 @@ app.post('/api/save-data', requireAuth, async (req, res) => {
     if (!isAdminEmail(req.user.email) && data) {
       if ((data.orders?.length || 0) > (oldData.orders?.length || 0)) {
         const latest = data.orders[data.orders.length - 1];
-        await notifyAllAdmins('New Customer Order', `${req.user.name} ordered: ${latest.name}`);
+        await notifyAllAdmins(
+          'New Customer Order',
+          `${req.user.name} ordered: ${latest.name}`
+        );
       }
-      if ((data.serviceRequests?.length || 0) > (oldData.serviceRequests?.length || 0)) {
+      if (
+        (data.serviceRequests?.length || 0) >
+        (oldData.serviceRequests?.length || 0)
+      ) {
         const latest = data.serviceRequests[data.serviceRequests.length - 1];
-        await notifyAllAdmins('New Service Request', `${req.user.name} requested: ${latest.service}`);
+        await notifyAllAdmins(
+          'New Service Request',
+          `${req.user.name} requested: ${latest.service}`
+        );
       }
       if ((data.messages?.length || 0) > (oldData.messages?.length || 0)) {
         const latest = data.messages[data.messages.length - 1];
@@ -249,41 +311,53 @@ app.post('/api/save-data', requireAuth, async (req, res) => {
         }
       }
       if (data.sosTriggeredAt && data.sosTriggeredAt !== oldData.sosTriggeredAt) {
-        await notifyAllAdmins('SOLOCARE SOS ALERT', `${req.user.name} triggered an emergency alert!`);
+        await notifyAllAdmins(
+          'SOLOCARE SOS ALERT',
+          `${req.user.name} triggered an emergency alert!`
+        );
       }
     }
 
-    res.status(200).json({ message: 'Data saved successfully' });
+    return res.status(200).json({ message: 'Data saved successfully' });
   } catch (error) {
     console.error(error);
-    res.status(500).json({ message: 'Server error saving data.' });
+    return res.status(500).json({ message: 'Server error saving data.' });
   }
 });
 
-app.post('/api/upload', requireAdmin, upload.single('image'), async (req, res) => {
-  try {
-    if (!req.file) return res.status(400).json({ message: 'No image file provided.' });
-    const b64 = Buffer.from(req.file.buffer).toString('base64');
-    const dataURI = `data:${req.file.mimetype};base64,${b64}`;
+app.post(
+  '/api/upload',
+  requireAdmin,
+  upload.single('image'),
+  async (req, res) => {
+    try {
+      if (!req.file) {
+        return res.status(400).json({ message: 'No image file provided.' });
+      }
+      const b64 = Buffer.from(req.file.buffer).toString('base64');
+      const dataURI = `data:${req.file.mimetype};base64,${b64}`;
 
-    const result = await cloudinary.uploader.upload(dataURI, { folder: 'solocare_catalog' });
-    res.status(200).json({ url: result.secure_url });
-  } catch (error) {
-    console.error(error);
-    res.status(500).json({ message: 'Image upload failed.' });
+      const result = await cloudinary.uploader.upload(dataURI, {
+        folder: 'solocare_catalog',
+      });
+      return res.status(200).json({ url: result.secure_url });
+    } catch (error) {
+      console.error(error);
+      return res.status(500).json({ message: 'Image upload failed.' });
+    }
   }
-});
+);
 
 app.get('/api/admin/overview', requireAdmin, async (req, res) => {
   try {
     const users = await User.find({}, { password: 0 }).sort({ createdAt: -1 });
     const allData = await UserData.find({});
-    const dataMap = new Map(allData.map(d => [d.email, d.data || {}]));
+    const dataMap = new Map(allData.map((d) => [d.email, d.data || {}]));
     const adminData = dataMap.get(PRIMARY_ADMIN_EMAIL) || {};
 
     const customers = users
-      .filter(u => !isAdminEmail(u.email))
-      .map(u => {
+      .filter((u) => !isAdminEmail(u.email))
+      .map((u) => {
         const d = dataMap.get(u.email) || {};
         return {
           name: u.name,
@@ -294,14 +368,14 @@ app.get('/api/admin/overview', requireAdmin, async (req, res) => {
           lastLocation: d.lastLocation || null,
           orders: d.orders || [],
           serviceRequests: d.serviceRequests || [],
-          messages: d.messages || []
+          messages: d.messages || [],
         };
       });
 
-    res.status(200).json({ customers, catalog: adminData.catalog || [] });
+    return res.status(200).json({ customers, catalog: adminData.catalog || [] });
   } catch (error) {
     console.error(error);
-    res.status(500).json({ message: 'Failed to load admin data.' });
+    return res.status(500).json({ message: 'Failed to load admin data.' });
   }
 });
 
@@ -316,27 +390,35 @@ app.post('/api/admin/catalog', requireAdmin, async (req, res) => {
       { data: current },
       { upsert: true, new: true }
     );
-    res.status(200).json({ message: 'Catalog updated' });
+    return res.status(200).json({ message: 'Catalog updated' });
   } catch (error) {
     console.error(error);
-    res.status(500).json({ message: 'Failed to update catalog.' });
+    return res.status(500).json({ message: 'Failed to update catalog.' });
   }
 });
 
 app.post('/api/admin/update-customer', requireAdmin, async (req, res) => {
   try {
     const { customerEmail, orders, serviceRequests, messages } = req.body;
-    const email = customerEmail.toLowerCase().trim();
+    const email = String(customerEmail || '').toLowerCase().trim();
     const record = await UserData.findOne({ email });
     const current = record?.data || {};
 
     if (orders !== undefined) {
       current.orders = orders;
-      await sendRealPush(email, 'SOLOCARE Order Update', 'Your order status was updated by Admin.');
+      await sendRealPush(
+        email,
+        'SOLOCARE Order Update',
+        'Your order status was updated by Admin.'
+      );
     }
     if (serviceRequests !== undefined) {
       current.serviceRequests = serviceRequests;
-      await sendRealPush(email, 'SOLOCARE Service Update', 'Your service request status was updated by Admin.');
+      await sendRealPush(
+        email,
+        'SOLOCARE Service Update',
+        'Your service request status was updated by Admin.'
+      );
     }
     if (messages !== undefined) {
       const oldLen = current.messages?.length || 0;
@@ -354,10 +436,10 @@ app.post('/api/admin/update-customer', requireAdmin, async (req, res) => {
       { data: current },
       { upsert: true, new: true }
     );
-    res.status(200).json({ message: 'Customer updated' });
+    return res.status(200).json({ message: 'Customer updated' });
   } catch (error) {
     console.error(error);
-    res.status(500).json({ message: 'Failed to update customer.' });
+    return res.status(500).json({ message: 'Failed to update customer.' });
   }
 });
 
@@ -369,12 +451,20 @@ app.post('/api/admin/delete-customer', requireAdmin, async (req, res) => {
     }
     await User.deleteOne({ email });
     await UserData.deleteOne({ email });
-    res.status(200).json({ message: 'Customer deleted' });
+    return res.status(200).json({ message: 'Customer deleted' });
   } catch (error) {
     console.error(error);
-    res.status(500).json({ message: 'Failed to delete customer.' });
+    return res.status(500).json({ message: 'Failed to delete customer.' });
   }
 });
 
 const PORT = process.env.PORT || 10000;
-app.listen(PORT, () => console.log(`SOLOCARE API running on port ${PORT}`));
+
+mongoose
+  .connect(process.env.MONGO_URI)
+  .then(() => {
+    console.log('MongoDB connected successfully');
+    console.log('Loaded admin count:', ADMIN_EMAILS.size);
+    app.listen(PORT, () => console.log(`SOLOCARE API running on port ${PORT}`));
+  })
+  .catch((err) => console.error('MongoDB connection error:', err));
