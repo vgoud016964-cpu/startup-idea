@@ -359,6 +359,42 @@ app.post('/api/save-data', requireAuth, async (req, res) => {
   }
 });
 
+app.post('/api/remove-order', requireAuth, async (req, res) => {
+  try {
+    const index = Number(req.body.index);
+    const record = await UserData.findOne({ email: req.user.email });
+    const current = record?.data || {};
+    const orders = Array.isArray(current.orders) ? current.orders : [];
+
+    if (!Number.isInteger(index) || index < 0 || index >= orders.length) {
+      return res.status(400).json({ message: 'Invalid order index.' });
+    }
+
+    const removed = orders[index];
+    orders.splice(index, 1);
+    current.orders = orders;
+
+    await UserData.findOneAndUpdate(
+      { email: req.user.email },
+      { data: current },
+      { upsert: true, new: true }
+    );
+
+    if (!isAdminEmail(req.user.email)) {
+      const qtyLabel = removed?.qty ? ` x${removed.qty}` : '';
+      await notifyAllAdmins(
+        'Customer Order Cancelled',
+        `${req.user.name} removed: ${removed?.name || 'Order'}${qtyLabel}`
+      );
+    }
+
+    return res.status(200).json({ message: 'Order removed', orders });
+  } catch (error) {
+    console.error(error);
+    return res.status(500).json({ message: 'Failed to remove order.' });
+  }
+});
+
 app.post(
   '/api/upload',
   requireAdmin,
