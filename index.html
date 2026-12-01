@@ -1360,7 +1360,8 @@ function renderAdminGps() {
     mapEl.classList.remove("hidden");
     const first = withGps[0].lastLocation;
     if (!adminMap) {
-      adminMap = L.map("adminGpsMap").setView([first.lat, first.lon], 15);
+      adminMap = L.map("adminGpsMap", { attributionControl: false }).setView([first.lat, first.lon], 15);
+L.control.attribution({ prefix: false }).addTo(adminMap);
       L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png", {
         maxZoom: 19,
         attribution: "© OpenStreetMap"
@@ -1475,7 +1476,8 @@ function updateVisitorMap(lat, lon, accuracy) {
   if (!window.L) return;
   mapEl.classList.remove("hidden");
   if (!visitorMap) {
-    visitorMap = L.map("visitorGpsMap").setView([lat, lon], 17);
+    visitorMap = L.map("visitorGpsMap", { attributionControl: false }).setView([lat, lon], 17);
+L.control.attribution({ prefix: false }).addTo(visitorMap);
     L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png", {
       maxZoom: 19,
       attribution: "© OpenStreetMap"
