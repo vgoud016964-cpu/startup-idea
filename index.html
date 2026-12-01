@@ -97,14 +97,15 @@ h1, h2, h3, .logo-text { font-family: 'Manrope', sans-serif; }
 
 /* Forms */
 .field { margin-bottom: 20px; }
-.field label { display: flex; align-items: center; gap: 8px; font-size: 14px; font-weight: 600; margin-bottom: 8px; color: var(--text-main); }
+.field label { display: flex; align-items: center; justify-content: space-between; gap: 8px; font-size: 14px; font-weight: 600; margin-bottom: 8px; color: var(--text-main); }
+.field-label-left { display: flex; align-items: center; gap: 8px; }
 .field-icon { width: 22px; height: 22px; color: #0F172A; flex-shrink: 0; display: inline-block; }
-.field input, .field select {
+.field input, .field select, .field textarea {
   width: 100%; padding: 14px 16px; background: var(--bg-color);
   border: 1px solid var(--border); border-radius: 12px; color: var(--text-main);
   transition: all 0.2s; font-size: 15px;
 }
-.field input:focus, .field select:focus { background: var(--surface); border-color: var(--primary); box-shadow: 0 0 0 4px var(--primary-light); outline: none; }
+.field input:focus, .field select:focus, .field textarea:focus { background: var(--surface); border-color: var(--primary); box-shadow: 0 0 0 4px var(--primary-light); outline: none; }
 .password-wrap { display: flex; gap: 10px; }
 .password-wrap input { flex: 1; min-width: 0; }
 .eye { background: var(--bg-color); border: 1px solid var(--border); color: var(--text-main); border-radius: 12px; padding: 0 16px; font-weight: 600; font-size: 13px; transition: 0.2s; }
@@ -119,9 +120,10 @@ h1, h2, h3, .logo-text { font-family: 'Manrope', sans-serif; }
 .primary:disabled { opacity: 0.7; cursor: not-allowed; }
 
 .switch { text-align: center; color: var(--text-muted); font-size: 14px; margin-top: 24px; font-weight: 500; }
-.switch button { color: var(--primary); font-weight: 700; }
-.switch button:hover { text-decoration: underline; }
+.switch button, .link-btn { color: var(--primary); font-weight: 700; font-size: 13px; }
+.switch button:hover, .link-btn:hover { text-decoration: underline; }
 .error { background: #FEF2F2; color: #B91C1C; border: 1px solid #FECACA; padding: 12px; border-radius: 10px; margin-top: 20px; font-size: 14px; font-weight: 500; }
+.success-msg { background: #ECFDF5; color: #065F46; border: 1px solid #A7F3D0; padding: 12px; border-radius: 10px; margin-top: 20px; font-size: 14px; font-weight: 500; }
 
 /* --- DASHBOARD --- */
 #dashboard { display: none; min-height: 100vh; }
@@ -181,6 +183,14 @@ h1, h2, h3, .logo-text { font-family: 'Manrope', sans-serif; }
 .welcome small { color: var(--primary); font-weight: 800; letter-spacing: 1.5px; font-size: 12px; text-transform: uppercase; }
 .welcome h1 { font-size: 36px; margin: 12px 0; font-weight: 800; color: var(--text-main); letter-spacing: -1px; }
 .welcome p { color: var(--text-muted); line-height: 1.6; font-size: 16px; font-weight: 500; }
+
+.broadcast-banner {
+  background: var(--primary-light); border: 1px solid #C7D2FE; border-radius: var(--radius-md);
+  padding: 18px 24px; margin-bottom: 24px;
+}
+.broadcast-banner small { color: var(--primary); font-weight: 800; font-size: 11px; letter-spacing: 1px; text-transform: uppercase; }
+.broadcast-banner h3 { font-size: 17px; margin: 4px 0; color: var(--text-main); }
+.broadcast-banner p { font-size: 14px; color: var(--text-muted); margin: 0; }
 
 .sos {
   background: var(--secondary-light); border: 1px solid #FECDD3; border-radius: var(--radius-md);
@@ -243,16 +253,50 @@ h1, h2, h3, .logo-text { font-family: 'Manrope', sans-serif; }
 .result { background: var(--bg-color); padding: 20px; border-radius: 12px; margin-top: 20px; font-size: 15px; line-height: 1.6; border: 1px solid var(--border); color: var(--text-main); font-weight: 500; }
 .small-input {
   background: var(--bg-color); color: var(--text-main); border: 1px solid var(--border);
-  border-radius: 10px; padding: 14px 16px; margin: 8px 8px 8px 0; max-width: 100%; transition: 0.2s;
+  border-radius: 10px; padding: 12px 14px; margin: 4px 8px 4px 0; max-width: 100%; transition: 0.2s; font-size: 14px;
 }
 .small-input:focus { background: var(--surface); border-color: var(--primary); box-shadow: 0 0 0 4px var(--primary-light); outline: none; }
 
 .item { display: flex; justify-content: space-between; align-items: center; padding: 16px 0; border-bottom: 1px solid var(--border); font-size: 15px; font-weight: 500; gap: 12px; }
 .item:last-child { border-bottom: none; }
 
+/* Store-style product grid & cards (Amazon/Flipkart style) */
+.store-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 20px; }
+.product-card {
+  background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius-md);
+  padding: 18px; display: flex; flex-direction: column; gap: 12px; box-shadow: var(--shadow-sm);
+  transition: 0.2s;
+}
+.product-card:hover { border-color: #C7D2FE; box-shadow: var(--shadow-md); }
+.product-thumb {
+  width: 100%; height: 160px; border-radius: 12px; object-fit: cover;
+  background: var(--bg-color); border: 1px solid var(--border);
+}
+.product-thumb-placeholder {
+  width: 100%; height: 160px; border-radius: 12px; background: var(--bg-color);
+  border: 1px dashed var(--border); display: grid; place-items: center; font-size: 40px;
+}
+.product-title { font-size: 17px; font-weight: 800; color: var(--text-main); }
+.product-price { font-size: 20px; font-weight: 800; color: var(--primary); }
+.product-price small { font-size: 12px; color: var(--text-muted); font-weight: 600; }
+.qty-row { display: flex; align-items: center; gap: 10px; }
+.qty-btn {
+  width: 34px; height: 34px; border-radius: 8px; border: 1px solid var(--border);
+  background: var(--bg-color); font-weight: 800; font-size: 16px; color: var(--text-main);
+  display: grid; place-items: center;
+}
+.qty-btn:hover { background: var(--primary-light); color: var(--primary); border-color: #C7D2FE; }
+.qty-val { min-width: 28px; text-align: center; font-weight: 800; font-size: 15px; }
+.order-note-input {
+  width: 100%; background: var(--bg-color); border: 1px solid var(--border);
+  border-radius: 10px; padding: 10px 12px; font-size: 13px; color: var(--text-main);
+}
+.order-note-input:focus { background: var(--surface); border-color: var(--primary); outline: none; }
+
 .grocery-item { display: flex; align-items: center; gap: 16px; padding: 16px 0; border-bottom: 1px solid var(--border); }
-.grocery-img { width: 56px; height: 56px; border-radius: 10px; object-fit: cover; border: 1px solid var(--border); }
-.grocery-img-placeholder { width: 56px; height: 56px; border-radius: 10px; background: var(--bg-color); display: grid; place-items: center; font-size: 22px; border: 1px dashed var(--border); }
+.grocery-item:last-child { border-bottom: none; }
+.grocery-img { width: 60px; height: 60px; border-radius: 10px; object-fit: cover; border: 1px solid var(--border); flex-shrink: 0; }
+.grocery-img-placeholder { width: 60px; height: 60px; border-radius: 10px; background: var(--bg-color); display: grid; place-items: center; font-size: 22px; border: 1px dashed var(--border); flex-shrink: 0; }
 .grocery-content { flex: 1; display: flex; align-items: center; gap: 12px; }
 
 .chatbox { max-height: 280px; overflow-y: auto; display: flex; flex-direction: column; gap: 10px; padding: 16px; background: var(--bg-color); border: 1px solid var(--border); border-radius: 12px; margin-bottom: 12px; }
@@ -267,7 +311,7 @@ h1, h2, h3, .logo-text { font-family: 'Manrope', sans-serif; }
 footer { text-align: center; color: var(--text-muted); font-size: 13px; padding: 40px 0 20px; font-weight: 500; }
 
 @media(max-width: 1024px) {
-  .cards { grid-template-columns: repeat(2, 1fr); }
+  .cards, .store-grid { grid-template-columns: repeat(2, 1fr); }
   .stats { grid-template-columns: repeat(2, 1fr); }
 }
 @media(max-width: 768px) {
@@ -283,7 +327,7 @@ footer { text-align: center; color: var(--text-muted); font-size: 13px; padding:
   .welcome { padding: 24px; flex-direction: column; text-align: center; }
   .welcome h1 { font-size: 28px; }
   .sos { flex-direction: column; text-align: center; gap: 16px; }
-  .cards { grid-template-columns: 1fr; }
+  .cards, .store-grid { grid-template-columns: 1fr; }
   .topbar { flex-direction: column; align-items: flex-start; gap: 12px; }
 }
 </style>
@@ -320,15 +364,20 @@ footer { text-align: center; color: var(--text-muted); font-size: 13px; padding:
     <p class="subtitle">Your safe space starts here.</p>
     <div class="field">
       <label>
-        <svg class="field-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><rect x="2.5" y="5" width="19" height="14" rx="3"/><path d="m3 6.5 9 6.5 9-6.5"/><path d="m3 17.5 6.8-6.2"/><path d="m21 17.5-6.8-6.2"/></svg>
-        Email address
+        <span class="field-label-left">
+          <svg class="field-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><rect x="2.5" y="5" width="19" height="14" rx="3"/><path d="m3 6.5 9 6.5 9-6.5"/><path d="m3 17.5 6.8-6.2"/><path d="m21 17.5-6.8-6.2"/></svg>
+          Email address
+        </span>
       </label>
       <input id="loginEmail" type="email" placeholder="you@example.com" required>
     </div>
     <div class="field">
       <label>
-        <svg class="field-icon" viewBox="0 0 24 24" fill="none"><path d="M7.5 10V7.5a4.5 4.5 0 0 1 9 0V10" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/><rect x="6" y="10" width="12" height="8.5" rx="2" fill="currentColor"/><circle cx="12" cy="13.5" r="1.1" fill="#FFFFFF"/><path d="M12 14.2v2.2" stroke="#FFFFFF" stroke-width="1.5" stroke-linecap="round"/><path d="M5.5 21.5h13" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-dasharray="1.5 2.5"/></svg>
-        Password
+        <span class="field-label-left">
+          <svg class="field-icon" viewBox="0 0 24 24" fill="none"><path d="M7.5 10V7.5a4.5 4.5 0 0 1 9 0V10" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/><rect x="6" y="10" width="12" height="8.5" rx="2" fill="currentColor"/><circle cx="12" cy="13.5" r="1.1" fill="#FFFFFF"/><path d="M12 14.2v2.2" stroke="#FFFFFF" stroke-width="1.5" stroke-linecap="round"/><path d="M5.5 21.5h13" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-dasharray="1.5 2.5"/></svg>
+          Password
+        </span>
+        <button type="button" class="link-btn" onclick="showReset()">Forgot password?</button>
       </label>
       <div class="password-wrap"><input id="loginPassword" type="password" placeholder="Enter password" required><button class="eye" type="button" onclick="togglePassword('loginPassword',this)">Show</button></div>
     </div>
@@ -341,36 +390,80 @@ footer { text-align: center; color: var(--text-muted); font-size: 13px; padding:
     <p class="subtitle">Let's get you started with SOLOCARE.</p>
     <div class="field">
       <label>
-        <svg class="field-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 3h4v3h-4z"/><path d="M9 5.5h6v2H9z"/><rect x="3" y="7" width="18" height="14" rx="2.5"/><circle cx="8" cy="13.5" r="2"/><path d="M5.5 18.5a2.5 2.5 0 0 1 5 0"/><line x1="13" y1="11.5" x2="18.5" y2="11.5"/><line x1="13" y1="14.5" x2="18.5" y2="14.5"/><line x1="13" y1="17.5" x2="18.5" y2="17.5"/></svg>
-        Full name
+        <span class="field-label-left">
+          <svg class="field-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 3h4v3h-4z"/><path d="M9 5.5h6v2H9z"/><rect x="3" y="7" width="18" height="14" rx="2.5"/><circle cx="8" cy="13.5" r="2"/><path d="M5.5 18.5a2.5 2.5 0 0 1 5 0"/><line x1="13" y1="11.5" x2="18.5" y2="11.5"/><line x1="13" y1="14.5" x2="18.5" y2="14.5"/><line x1="13" y1="17.5" x2="18.5" y2="17.5"/></svg>
+          Full name
+        </span>
       </label>
       <input id="regName" type="text" placeholder="Your name" required minlength="2">
     </div>
     <div class="field">
       <label>
-        <svg class="field-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><rect x="2.5" y="5" width="19" height="14" rx="3"/><path d="m3 6.5 9 6.5 9-6.5"/><path d="m3 17.5 6.8-6.2"/><path d="m21 17.5-6.8-6.2"/></svg>
-        Email address
+        <span class="field-label-left">
+          <svg class="field-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><rect x="2.5" y="5" width="19" height="14" rx="3"/><path d="m3 6.5 9 6.5 9-6.5"/><path d="m3 17.5 6.8-6.2"/><path d="m21 17.5-6.8-6.2"/></svg>
+          Email address
+        </span>
       </label>
       <input id="regEmail" type="email" placeholder="you@example.com" required>
     </div>
     <div class="field">
       <label>
-        <svg class="field-icon" viewBox="0 0 24 24" fill="none"><path d="M7.5 10V7.5a4.5 4.5 0 0 1 9 0V10" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/><rect x="6" y="10" width="12" height="8.5" rx="2" fill="currentColor"/><circle cx="12" cy="13.5" r="1.1" fill="#FFFFFF"/><path d="M12 14.2v2.2" stroke="#FFFFFF" stroke-width="1.5" stroke-linecap="round"/><path d="M5.5 21.5h13" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-dasharray="1.5 2.5"/></svg>
-        Create password
+        <span class="field-label-left">
+          <svg class="field-icon" viewBox="0 0 24 24" fill="none"><path d="M7.5 10V7.5a4.5 4.5 0 0 1 9 0V10" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/><rect x="6" y="10" width="12" height="8.5" rx="2" fill="currentColor"/><circle cx="12" cy="13.5" r="1.1" fill="#FFFFFF"/><path d="M12 14.2v2.2" stroke="#FFFFFF" stroke-width="1.5" stroke-linecap="round"/><path d="M5.5 21.5h13" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-dasharray="1.5 2.5"/></svg>
+          Create password
+        </span>
       </label>
       <div class="password-wrap"><input id="regPassword" type="password" placeholder="At least 6 characters" required minlength="6"><button class="eye" type="button" onclick="togglePassword('regPassword',this)">Show</button></div>
     </div>
     <div class="field">
       <label>
-        <svg class="field-icon" viewBox="0 0 24 24" fill="none"><path d="M7.5 10V7.5a4.5 4.5 0 0 1 9 0V10" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/><rect x="6" y="10" width="12" height="8.5" rx="2" fill="currentColor"/><circle cx="12" cy="13.5" r="1.1" fill="#FFFFFF"/><path d="M12 14.2v2.2" stroke="#FFFFFF" stroke-width="1.5" stroke-linecap="round"/><path d="M5.5 21.5h13" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-dasharray="1.5 2.5"/></svg>
-        Confirm password
+        <span class="field-label-left">
+          <svg class="field-icon" viewBox="0 0 24 24" fill="none"><path d="M7.5 10V7.5a4.5 4.5 0 0 1 9 0V10" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/><rect x="6" y="10" width="12" height="8.5" rx="2" fill="currentColor"/><circle cx="12" cy="13.5" r="1.1" fill="#FFFFFF"/><path d="M12 14.2v2.2" stroke="#FFFFFF" stroke-width="1.5" stroke-linecap="round"/><path d="M5.5 21.5h13" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-dasharray="1.5 2.5"/></svg>
+          Confirm password
+        </span>
       </label>
       <input id="regConfirm" type="password" placeholder="Repeat password" required>
     </div>
     <button class="primary" id="registerBtn" type="submit">Create Account →</button>
     <p class="switch">Already a member? <button type="button" onclick="showLogin()">Sign in</button></p>
    </form>
+
+   <form id="resetForm" class="hidden">
+    <h2>Reset password.</h2>
+    <p class="subtitle">Enter your account email and choose a new password.</p>
+    <div class="field">
+      <label>
+        <span class="field-label-left">
+          <svg class="field-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><rect x="2.5" y="5" width="19" height="14" rx="3"/><path d="m3 6.5 9 6.5 9-6.5"/><path d="m3 17.5 6.8-6.2"/><path d="m21 17.5-6.8-6.2"/></svg>
+          Email address
+        </span>
+      </label>
+      <input id="resetEmail" type="email" placeholder="you@example.com" required>
+    </div>
+    <div class="field">
+      <label>
+        <span class="field-label-left">
+          <svg class="field-icon" viewBox="0 0 24 24" fill="none"><path d="M7.5 10V7.5a4.5 4.5 0 0 1 9 0V10" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/><rect x="6" y="10" width="12" height="8.5" rx="2" fill="currentColor"/><circle cx="12" cy="13.5" r="1.1" fill="#FFFFFF"/><path d="M12 14.2v2.2" stroke="#FFFFFF" stroke-width="1.5" stroke-linecap="round"/><path d="M5.5 21.5h13" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-dasharray="1.5 2.5"/></svg>
+          New password
+        </span>
+      </label>
+      <div class="password-wrap"><input id="resetPassword" type="password" placeholder="At least 6 characters" required minlength="6"><button class="eye" type="button" onclick="togglePassword('resetPassword',this)">Show</button></div>
+    </div>
+    <div class="field">
+      <label>
+        <span class="field-label-left">
+          <svg class="field-icon" viewBox="0 0 24 24" fill="none"><path d="M7.5 10V7.5a4.5 4.5 0 0 1 9 0V10" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/><rect x="6" y="10" width="12" height="8.5" rx="2" fill="currentColor"/><circle cx="12" cy="13.5" r="1.1" fill="#FFFFFF"/><path d="M12 14.2v2.2" stroke="#FFFFFF" stroke-width="1.5" stroke-linecap="round"/><path d="M5.5 21.5h13" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-dasharray="1.5 2.5"/></svg>
+          Confirm new password
+        </span>
+      </label>
+      <input id="resetConfirm" type="password" placeholder="Repeat new password" required>
+    </div>
+    <button class="primary" id="resetBtn" type="submit">Update Password →</button>
+    <p class="switch">Remembered your password? <button type="button" onclick="showLogin()">Sign in</button></p>
+   </form>
+
    <div id="authError" class="error hidden" role="alert"></div>
+   <div id="authSuccess" class="success-msg hidden" role="status"></div>
   </div>
  </div>
 </section>
@@ -424,6 +517,13 @@ footer { text-align: center; color: var(--text-muted); font-size: 13px; padding:
     <div class="stat"><small>Messages</small><h2 id="admStatMessages">0</h2></div>
    </div>
    <div class="panel">
+    <h3>Broadcast Announcement</h3>
+    <div class="field"><label>Title</label><input id="broadcastTitle" placeholder="Service notice, delivery timing, offer..."></div>
+    <div class="field"><label>Message to all customers</label><textarea id="broadcastMessage" rows="2" placeholder="Write announcement for all SOLOCARE members..."></textarea></div>
+    <button class="action" id="broadcastBtn" onclick="sendAdminBroadcast()">📢 SEND BROADCAST</button>
+    <div id="adminBroadcastList" style="margin-top:16px;"></div>
+   </div>
+   <div class="panel">
     <h3>Customers</h3>
     <div id="adminCustomersList"></div>
    </div>
@@ -431,14 +531,15 @@ footer { text-align: center; color: var(--text-muted); font-size: 13px; padding:
 
   <section class="page" id="adminOrders">
    <div class="panel">
-    <h3>Orders</h3>
+    <h3>Catalog Products</h3>
     <div class="field"><label>Item name</label><input id="adminCatalogName" placeholder="Milk, rice, vegetables..."></div>
+    <div class="field"><label>Price (₹)</label><input id="adminCatalogPrice" type="number" min="0" step="1" placeholder="e.g. 60"></div>
     <div class="field">
       <label>Item image</label>
       <input type="file" id="adminCatalogImage" accept="image/*" onchange="previewAdminCatalogImage(event)">
       <div id="adminCatalogPreview" style="margin-top:10px;"></div>
     </div>
-    <button class="action" id="addCatalogBtn" onclick="addCatalogItem()">+ ADD ORDER</button>
+    <button class="action" id="addCatalogBtn" onclick="addCatalogItem()">+ ADD PRODUCT</button>
     <div id="adminCatalogList" style="margin-top:16px;"></div>
    </div>
    <div class="panel">
@@ -481,6 +582,11 @@ footer { text-align: center; color: var(--text-muted); font-size: 13px; padding:
    <div class="welcome">
     <div><small>YOUR PERSONAL SPACE</small><h1>Good to see you, <span id="welcomeName">Friend</span>!</h1><p>Orders, services, location, and support in one place.</p></div>
    </div>
+   <div id="customerBroadcastBanner" class="broadcast-banner hidden">
+    <small id="custBroadcastTime">ANNOUNCEMENT</small>
+    <h3 id="custBroadcastTitle"></h3>
+    <p id="custBroadcastBody"></p>
+   </div>
    <div class="sos">
     <div><h3>Need urgent assistance?</h3><p>Contact your trusted emergency person immediately.</p></div>
     <button onclick="emergency()">SOS HELP</button>
@@ -492,7 +598,7 @@ footer { text-align: center; color: var(--text-muted); font-size: 13px; padding:
     <div class="stat"><small>GPS status</small><h2 id="custGpsStat">Ready</h2></div>
    </div>
    <div class="cards">
-    <div class="card" onclick="showPage('orders')"><div class="card-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="21" r="1"/><circle cx="20" cy="21" r="1"/><path d="M1 1h4l2.68 13.39a2 2 0 0 0 2 1.61h9.72a2 2 0 0 0 2-1.61L23 6H6"/></svg></div><h3>Orders</h3><p>View items added by Admin and place your order.</p><a>Open Orders</a></div>
+    <div class="card" onclick="showPage('orders')"><div class="card-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="21" r="1"/><circle cx="20" cy="21" r="1"/><path d="M1 1h4l2.68 13.39a2 2 0 0 0 2 1.61h9.72a2 2 0 0 0 2-1.61L23 6H6"/></svg></div><h3>Orders</h3><p>Browse items, set quantity & delivery notes, and place orders.</p><a>Open Orders</a></div>
     <div class="card" onclick="showPage('services')"><div class="card-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94l-3.76 3.76z"/></svg></div><h3>Services</h3><p>Request Electrician, Plumber, Cleaning, or Laundry.</p><a>Open Services</a></div>
     <div class="card" onclick="showPage('messages')"><div class="card-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg></div><h3>Messages</h3><p>Message Admin directly.</p><a>Open Messages</a></div>
    </div>
@@ -500,7 +606,7 @@ footer { text-align: center; color: var(--text-muted); font-size: 13px; padding:
 
   <section class="page" id="orders">
    <div class="panel">
-    <h3>Available Items</h3>
+    <h3>Available Products</h3>
     <div id="visitorCatalogList"></div>
    </div>
    <div class="panel">
@@ -578,6 +684,7 @@ let isAdminUser = false;
 let currentData = {};
 let adminCustomers = [];
 let adminCatalog = [];
+let adminAnnouncements = [];
 let selectedCatalogFile = null;
 let gpsWatchId = null;
 let bestAccuracy = Infinity;
@@ -682,6 +789,7 @@ async function fetchSharedCatalog() {
     if (res.ok) {
       const payload = await res.json();
       adminCatalog = payload.items || [];
+      adminAnnouncements = payload.announcements || [];
     }
   } catch {
     console.error("Failed to fetch catalog");
@@ -721,10 +829,12 @@ function notifyTrustedNumber(text, phoneOverride) {
   }
 }
 
-function showError(message){ $("authError").textContent=message; $("authError").classList.remove("hidden"); }
-function clearError(){ $("authError").textContent=""; $("authError").classList.add("hidden"); }
-function showRegister(){ $("loginForm").classList.add("hidden"); $("registerForm").classList.remove("hidden"); clearError(); }
-function showLogin(){ $("registerForm").classList.add("hidden"); $("loginForm").classList.remove("hidden"); clearError(); }
+function showError(message){ $("authError").textContent=message; $("authError").classList.remove("hidden"); $("authSuccess").classList.add("hidden"); }
+function showSuccess(message){ $("authSuccess").textContent=message; $("authSuccess").classList.remove("hidden"); $("authError").classList.add("hidden"); }
+function clearError(){ $("authError").textContent=""; $("authError").classList.add("hidden"); $("authSuccess").textContent=""; $("authSuccess").classList.add("hidden"); }
+function showRegister(){ $("loginForm").classList.add("hidden"); $("resetForm").classList.add("hidden"); $("registerForm").classList.remove("hidden"); clearError(); }
+function showLogin(){ $("registerForm").classList.add("hidden"); $("resetForm").classList.add("hidden"); $("loginForm").classList.remove("hidden"); clearError(); }
+function showReset(){ $("loginForm").classList.add("hidden"); $("registerForm").classList.add("hidden"); $("resetForm").classList.remove("hidden"); clearError(); }
 function togglePassword(id,button){ const field=$(id); const visible=field.type==="password"; field.type=visible?"text":"password"; button.textContent=visible?"Hide":"Show"; }
 
 $("registerForm").addEventListener("submit", async function(e){
@@ -799,6 +909,39 @@ $("loginForm").addEventListener("submit", async function(e){
  }
 });
 
+$("resetForm").addEventListener("submit", async function(e){
+ e.preventDefault(); clearError();
+ const email=$("resetEmail").value.trim().toLowerCase();
+ const newPassword=$("resetPassword").value;
+ const confirm=$("resetConfirm").value;
+
+ if(newPassword.length<6){showError("Password must have at least 6 characters.");return}
+ if(newPassword!==confirm){showError("Passwords do not match.");return}
+
+ const btn = $("resetBtn");
+ btn.disabled = true;
+ btn.textContent = "Updating password...";
+
+ try {
+   const response = await fetch(`${API_URL}/api/reset-password`, {
+     method: "POST", headers: { "Content-Type": "application/json" },
+     body: JSON.stringify({ email, newPassword })
+   });
+   const data = await response.json();
+   if (!response.ok) { showError(data.message || "Failed to reset password."); return; }
+
+   $("resetForm").reset();
+   showLogin();
+   $("loginEmail").value = email;
+   showSuccess(data.message || "Password updated. Please sign in.");
+ } catch {
+   showError("Cannot connect to server. Please try again.");
+ } finally {
+   btn.disabled = false;
+   btn.textContent = "Update Password →";
+ }
+});
+
 async function openDashboard(name){
  if (authToken) {
    const payload = parseJwtPayload(authToken);
@@ -843,12 +986,12 @@ async function openDashboard(name){
 
 function logout(){
  stopLiveGps();
- currentEmail=""; authToken=""; isAdminUser=false; currentData={}; adminCustomers=[]; adminCatalog=[];
+ currentEmail=""; authToken=""; isAdminUser=false; currentData={}; adminCustomers=[]; adminCatalog=[]; adminAnnouncements=[];
  localStorage.removeItem("solocare_token");
  localStorage.removeItem("solocare_name");
  $("dashboard").style.display="none";
  $("auth").style.display="grid";
- $("loginForm").reset(); $("registerForm").reset();
+ $("loginForm").reset(); $("registerForm").reset(); $("resetForm").reset();
  showLogin();
 }
 
@@ -898,6 +1041,7 @@ async function loadAdminOverview() {
     const payload = await res.json();
     adminCustomers = payload.customers || [];
     adminCatalog = payload.catalog || [];
+    adminAnnouncements = payload.announcements || [];
     renderAdminAll();
   } catch {
     console.error("Failed to load admin overview");
@@ -914,6 +1058,7 @@ function renderAdminAll() {
   $("admStatServices").textContent = totalServices;
   $("admStatMessages").textContent = totalMessages;
 
+  renderAdminBroadcasts();
   renderAdminCustomers();
   renderAdminCatalog();
   renderAdminOrders();
@@ -921,6 +1066,44 @@ function renderAdminAll() {
   renderAdminCustomerSelect();
   renderAdminChat();
   renderAdminGps();
+}
+
+async function sendAdminBroadcast() {
+  if (!isAdminUser) return;
+  const title = $("broadcastTitle").value.trim() || "SOLOCARE Announcement";
+  const message = $("broadcastMessage").value.trim();
+  if (!message) { alert("Please enter a broadcast message."); return; }
+
+  const btn = $("broadcastBtn");
+  btn.disabled = true;
+  try {
+    const res = await fetch(`${API_URL}/api/admin/broadcast`, {
+      method: "POST",
+      headers: authHeaders(),
+      body: JSON.stringify({ title, message })
+    });
+    if (res.ok) {
+      const payload = await res.json();
+      adminAnnouncements = payload.announcements || [];
+      $("broadcastTitle").value = "";
+      $("broadcastMessage").value = "";
+      renderAdminBroadcasts();
+    }
+  } finally {
+    btn.disabled = false;
+  }
+}
+
+function renderAdminBroadcasts() {
+  const list = $("adminBroadcastList");
+  list.replaceChildren();
+  if (!adminAnnouncements.length) return;
+  adminAnnouncements.slice(0, 3).forEach(a => {
+    const div = document.createElement("div");
+    div.className = "item";
+    div.innerHTML = `<div><strong>${a.title}</strong><br><small style="color:var(--text-muted)">${a.message}${a.createdAt ? " · " + a.createdAt : ""}</small></div>`;
+    list.appendChild(div);
+  });
 }
 
 function previewAdminCatalogImage(event) {
@@ -948,6 +1131,7 @@ function previewAdminCatalogImage(event) {
 async function addCatalogItem() {
   if (!isAdminUser) return;
   const name = $("adminCatalogName").value.trim();
+  const price = Math.max(0, Number($("adminCatalogPrice").value || 0));
   if (!name) { alert("Please enter an item name."); return; }
 
   const btn = $("addCatalogBtn");
@@ -974,7 +1158,7 @@ async function addCatalogItem() {
     }
   }
 
-  adminCatalog.push({ name, image: imageUrl });
+  adminCatalog.push({ name, price, image: imageUrl });
   await fetch(`${API_URL}/api/admin/catalog`, {
     method: "POST",
     headers: authHeaders(),
@@ -982,6 +1166,7 @@ async function addCatalogItem() {
   });
 
   $("adminCatalogName").value = "";
+  $("adminCatalogPrice").value = "";
   $("adminCatalogImage").value = "";
   $("adminCatalogPreview").replaceChildren();
   selectedCatalogFile = null;
@@ -1012,7 +1197,8 @@ function renderAdminCatalog() {
     }
     const content = document.createElement("div");
     content.className = "grocery-content";
-    content.innerHTML = `<strong>${item.name}</strong>`;
+    const priceTag = Number(item.price) > 0 ? ` · ₹${Number(item.price)}` : "";
+    content.innerHTML = `<strong>${item.name}${priceTag}</strong>`;
     div.appendChild(content);
 
     const del = document.createElement("button");
@@ -1100,7 +1286,10 @@ function renderAdminOrders() {
       const content = document.createElement("div");
       content.className = "grocery-content";
       const pill = `<span class="status-pill ${o.done ? "done" : ""}">${o.done ? "Completed" : "Open"}</span>`;
-      content.innerHTML = `<div><strong>${o.name}</strong> ${pill}<br><small style="color:var(--text-muted)">${c.name} (${c.email})</small></div>`;
+      const qtyText = o.qty ? ` × ${o.qty}` : "";
+      const totalText = Number(o.totalPrice || o.price) > 0 ? ` · ₹${Number(o.totalPrice || o.price)}` : "";
+      const noteText = o.note ? `<br><small style="color:var(--text-main)">Note: ${o.note}</small>` : "";
+      content.innerHTML = `<div><strong>${o.name}${qtyText}${totalText}</strong> ${pill}<br><small style="color:var(--text-muted)">${c.name} (${c.email})</small>${noteText}</div>`;
       div.appendChild(content);
 
       const toggleBtn = document.createElement("button");
@@ -1370,6 +1559,19 @@ async function emergency(){
  }else send("Location unavailable.");
 }
 
+function renderCustomerBroadcast() {
+  const banner = $("customerBroadcastBanner");
+  if (!adminAnnouncements.length) {
+    banner.classList.add("hidden");
+    return;
+  }
+  const latest = adminAnnouncements[0];
+  $("custBroadcastTime").textContent = latest.createdAt ? `ANNOUNCEMENT · ${latest.createdAt}` : "ANNOUNCEMENT";
+  $("custBroadcastTitle").textContent = latest.title || "SOLOCARE Announcement";
+  $("custBroadcastBody").textContent = latest.message || "";
+  banner.classList.remove("hidden");
+}
+
 function renderVisitorCatalog() {
   const list = $("visitorCatalogList");
   list.replaceChildren();
@@ -1377,41 +1579,113 @@ function renderVisitorCatalog() {
     list.innerHTML = "<p style='color:var(--text-muted);font-size:14px;'>No items available yet.</p>";
     return;
   }
+  const grid = document.createElement("div");
+  grid.className = "store-grid";
+
   adminCatalog.forEach(item => {
-    const div = document.createElement("div");
-    div.className = "grocery-item";
+    const unitPrice = Number(item.price || 0);
+    let qty = 1;
+
+    const card = document.createElement("div");
+    card.className = "product-card";
 
     if (item.image) {
       const img = document.createElement("img");
       img.src = item.image;
-      img.className = "grocery-img";
-      div.appendChild(img);
+      img.alt = item.name;
+      img.className = "product-thumb";
+      card.appendChild(img);
     } else {
       const ph = document.createElement("div");
-      ph.className = "grocery-img-placeholder";
+      ph.className = "product-thumb-placeholder";
       ph.textContent = "🛒";
-      div.appendChild(ph);
+      card.appendChild(ph);
     }
 
-    const content = document.createElement("div");
-    content.className = "grocery-content";
-    content.innerHTML = `<strong>${item.name}</strong>`;
-    div.appendChild(content);
+    const title = document.createElement("div");
+    title.className = "product-title";
+    title.textContent = item.name;
+    card.appendChild(title);
+
+    const priceEl = document.createElement("div");
+    priceEl.className = "product-price";
+    const updatePriceText = () => {
+      if (unitPrice > 0) {
+        priceEl.innerHTML = `₹${unitPrice * qty} <small>(₹${unitPrice} each)</small>`;
+      } else {
+        priceEl.innerHTML = `<small>Price on delivery</small>`;
+      }
+    };
+    updatePriceText();
+    card.appendChild(priceEl);
+
+    const qtyRow = document.createElement("div");
+    qtyRow.className = "qty-row";
+    const minusBtn = document.createElement("button");
+    minusBtn.type = "button";
+    minusBtn.className = "qty-btn";
+    minusBtn.textContent = "−";
+    const qtyVal = document.createElement("span");
+    qtyVal.className = "qty-val";
+    qtyVal.textContent = String(qty);
+    const plusBtn = document.createElement("button");
+    plusBtn.type = "button";
+    plusBtn.className = "qty-btn";
+    plusBtn.textContent = "+";
+
+    minusBtn.onclick = () => {
+      if (qty > 1) {
+        qty--;
+        qtyVal.textContent = String(qty);
+        updatePriceText();
+      }
+    };
+    plusBtn.onclick = () => {
+      qty++;
+      qtyVal.textContent = String(qty);
+      updatePriceText();
+    };
+    qtyRow.append(minusBtn, qtyVal, plusBtn);
+    card.appendChild(qtyRow);
+
+    const noteInput = document.createElement("input");
+    noteInput.className = "order-note-input";
+    noteInput.placeholder = "Delivery note / address (optional)";
+    card.appendChild(noteInput);
 
     const orderBtn = document.createElement("button");
-    orderBtn.className = "action";
-    orderBtn.textContent = "+ ORDER";
+    orderBtn.className = "primary";
+    orderBtn.style.padding = "12px";
+    orderBtn.style.fontSize = "14px";
+    orderBtn.textContent = "Buy Now";
     orderBtn.onclick = async () => {
       const d = getData();
-      d.orders.push({ name: item.name, image: item.image || "", done: false });
+      const note = noteInput.value.trim();
+      const totalPrice = unitPrice * qty;
+      d.orders.push({
+        name: item.name,
+        image: item.image || "",
+        qty,
+        price: unitPrice,
+        totalPrice,
+        note,
+        done: false
+      });
       await saveData();
+      noteInput.value = "";
+      qty = 1;
+      qtyVal.textContent = "1";
+      updatePriceText();
       renderOrders();
       updateCustomerStats();
-      notifyTrustedNumber(`SOLOCARE Order placed: ${item.name}`);
+      const summary = `${item.name} x${d.orders[d.orders.length - 1].qty}${totalPrice > 0 ? " (₹" + totalPrice + ")" : ""}${note ? " - " + note : ""}`;
+      notifyTrustedNumber(`SOLOCARE Order placed: ${summary}`);
     };
-    div.appendChild(orderBtn);
-    list.appendChild(div);
+    card.appendChild(orderBtn);
+    grid.appendChild(card);
   });
+
+  list.appendChild(grid);
 }
 
 function renderOrders(){
@@ -1430,7 +1704,10 @@ function renderOrders(){
 
   const content=document.createElement("div"); content.className="grocery-content";
   const pill = `<span class="status-pill ${g.done ? "done" : ""}">${g.done ? "Completed" : "Open"}</span>`;
-  content.innerHTML = `<strong>${g.name}</strong> ${pill}`;
+  const qtyText = g.qty ? ` × ${g.qty}` : "";
+  const totalText = Number(g.totalPrice || g.price) > 0 ? ` · ₹${Number(g.totalPrice || g.price)}` : "";
+  const noteText = g.note ? `<br><small style="color:var(--text-muted)">Note: ${g.note}</small>` : "";
+  content.innerHTML = `<div><strong>${g.name}${qtyText}${totalText}</strong> ${pill}${noteText}</div>`;
   div.appendChild(content);
 
   const btn=document.createElement("button");btn.className="action danger";btn.textContent="Remove";
@@ -1517,6 +1794,7 @@ function loadData(){
    $("locationResult").innerHTML = `Last saved location (±${accuracy || "?"}m):<br>Latitude: ${Number(lat).toFixed(6)} | Longitude: ${Number(lon).toFixed(6)}<br><a href="${link}" target="_blank" rel="noopener" style="color:#4F46E5;font-weight:700;">View on Google Maps</a>`;
    updateVisitorMap(lat, lon, accuracy || 20);
  }
+ renderCustomerBroadcast();
  renderVisitorCatalog();
  renderOrders();
  renderServices();
