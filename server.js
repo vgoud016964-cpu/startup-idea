@@ -8,7 +8,25 @@ import { v2 as cloudinary } from 'cloudinary';
 import webpush from 'web-push';
 
 const app = express();
-const ADMIN_EMAIL = (process.env.ADMIN_EMAIL || 'vgoud016964@gmail.com').toLowerCase().trim();
+
+const rawAdminEmails = process.env.ADMIN_EMAILS || process.env.ADMIN_EMAIL || 'vgoud016964@gmail.com';
+const ADMIN_EMAILS = new Set(
+  rawAdminEmails
+    .split(',')
+    .map(email => email.trim().toLowerCase())
+    .filter(Boolean)
+);
+const PRIMARY_ADMIN_EMAIL = [...ADMIN_EMAILS][0] || 'vgoud016964@gmail.com';
+
+function isAdminEmail(email) {
+  return Boolean(email && ADMIN_EMAILS.has(email.trim().toLowerCase()));
+}
+
+async function notifyAllAdmins(title, body) {
+  for (const adminEmail of ADMIN_EMAILS) {
+    await sendRealPush(adminEmail, title, body);
+  }
+}
 
 const allowedOrigins = [
   'https://vgoud016964-cpu.github.io',
@@ -96,7 +114,7 @@ function requireAuth(req, res, next) {
 
 function requireAdmin(req, res, next) {
   requireAuth(req, res, () => {
-    if (req.user.email !== ADMIN_EMAIL) {
+    if (!isAdminEmail(req.user.email)) {
       return res.status(403).json({ message: 'Admin access only.' });
     }
     next();
@@ -149,7 +167,7 @@ app.post('/api/register', async (req, res) => {
     await new User({ name, email, password: hashedPassword }).save();
     await new UserData({ email, data: { orders: [], serviceRequests: [], messages: [] } }).save();
 
-    const isAdmin = email === ADMIN_EMAIL;
+    const isAdmin = isAdminEmail(email);
     const token = jwt.sign({ email, name, isAdmin }, process.env.JWT_SECRET, { expiresIn: '7d' });
     res.status(201).json({ message: 'Account created', name, isAdmin, token });
   } catch (error) {
@@ -173,7 +191,7 @@ app.post('/api/login', async (req, res) => {
     const isMatch = await bcrypt.compare(password, user.password);
     if (!isMatch) return res.status(400).json({ message: 'Incorrect email or password.' });
 
-    const isAdmin = user.email === ADMIN_EMAIL;
+    const isAdmin = isAdminEmail(user.email);
     const token = jwt.sign({ email: user.email, name: user.name, isAdmin }, process.env.JWT_SECRET, { expiresIn: '7d' });
     res.status(200).json({ message: 'Login successful', name: user.name, isAdmin, token });
   } catch (error) {
@@ -184,7 +202,7 @@ app.post('/api/login', async (req, res) => {
 
 app.get('/api/catalog', requireAuth, async (req, res) => {
   try {
-    const adminRecord = await UserData.findOne({ email: ADMIN_EMAIL });
+    const adminRecord = await UserData.findOne({ email: PRIMARY_ADMIN_EMAIL });
     res.status(200).json({ items: adminRecord?.data?.catalog || [] });
   } catch (error) {
     console.error(error);
@@ -215,23 +233,23 @@ app.post('/api/save-data', requireAuth, async (req, res) => {
       { upsert: true, new: true }
     );
 
-    if (req.user.email !== ADMIN_EMAIL && data) {
+    if (!isAdminEmail(req.user.email) && data) {
       if ((data.orders?.length || 0) > (oldData.orders?.length || 0)) {
         const latest = data.orders[data.orders.length - 1];
-        await sendRealPush(ADMIN_EMAIL, 'New Customer Order', `${req.user.name} ordered: ${latest.name}`);
+        await notifyAllAdmins('New Customer Order', `${req.user.name} ordered: ${latest.name}`);
       }
       if ((data.serviceRequests?.length || 0) > (oldData.serviceRequests?.length || 0)) {
         const latest = data.serviceRequests[data.serviceRequests.length - 1];
-        await sendRealPush(ADMIN_EMAIL, 'New Service Request', `${req.user.name} requested: ${latest.service}`);
+        await notifyAllAdmins('New Service Request', `${req.user.name} requested: ${latest.service}`);
       }
       if ((data.messages?.length || 0) > (oldData.messages?.length || 0)) {
         const latest = data.messages[data.messages.length - 1];
         if (latest.from === 'user') {
-          await sendRealPush(ADMIN_EMAIL, `Message from ${req.user.name}`, latest.text);
+          await notifyAllAdmins(`Message from ${req.user.name}`, latest.text);
         }
       }
       if (data.sosTriggeredAt && data.sosTriggeredAt !== oldData.sosTriggeredAt) {
-        await sendRealPush(ADMIN_EMAIL, 'SOLOCARE SOS ALERT', `${req.user.name} triggered an emergency alert!`);
+        await notifyAllAdmins('SOLOCARE SOS ALERT', `${req.user.name} triggered an emergency alert!`);
       }
     }
 
@@ -261,10 +279,10 @@ app.get('/api/admin/overview', requireAdmin, async (req, res) => {
     const users = await User.find({}, { password: 0 }).sort({ createdAt: -1 });
     const allData = await UserData.find({});
     const dataMap = new Map(allData.map(d => [d.email, d.data || {}]));
-    const adminData = dataMap.get(ADMIN_EMAIL) || {};
+    const adminData = dataMap.get(PRIMARY_ADMIN_EMAIL) || {};
 
     const customers = users
-      .filter(u => u.email !== ADMIN_EMAIL)
+      .filter(u => !isAdminEmail(u.email))
       .map(u => {
         const d = dataMap.get(u.email) || {};
         return {
@@ -290,11 +308,11 @@ app.get('/api/admin/overview', requireAdmin, async (req, res) => {
 app.post('/api/admin/catalog', requireAdmin, async (req, res) => {
   try {
     const { catalog } = req.body;
-    const record = await UserData.findOne({ email: ADMIN_EMAIL });
+    const record = await UserData.findOne({ email: PRIMARY_ADMIN_EMAIL });
     const current = record?.data || {};
     current.catalog = catalog || [];
     await UserData.findOneAndUpdate(
-      { email: ADMIN_EMAIL },
+      { email: PRIMARY_ADMIN_EMAIL },
       { data: current },
       { upsert: true, new: true }
     );
@@ -346,7 +364,7 @@ app.post('/api/admin/update-customer', requireAdmin, async (req, res) => {
 app.post('/api/admin/delete-customer', requireAdmin, async (req, res) => {
   try {
     const email = req.body.email?.toLowerCase().trim();
-    if (!email || email === ADMIN_EMAIL) {
+    if (!email || isAdminEmail(email)) {
       return res.status(400).json({ message: 'Invalid customer email.' });
     }
     await User.deleteOne({ email });
