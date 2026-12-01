@@ -1098,10 +1098,34 @@ function renderAdminBroadcasts() {
   const list = $("adminBroadcastList");
   list.replaceChildren();
   if (!adminAnnouncements.length) return;
-  adminAnnouncements.slice(0, 3).forEach(a => {
+  adminAnnouncements.forEach((a, idx) => {
     const div = document.createElement("div");
     div.className = "item";
-    div.innerHTML = `<div><strong>${a.title}</strong><br><small style="color:var(--text-muted)">${a.message}${a.createdAt ? " · " + a.createdAt : ""}</small></div>`;
+
+    const info = document.createElement("div");
+    info.innerHTML = `<strong>${a.title}</strong><br><small style="color:var(--text-muted)">${a.message}${a.createdAt ? " · " + a.createdAt : ""}</small>`;
+
+    const delBtn = document.createElement("button");
+    delBtn.className = "action danger";
+    delBtn.textContent = "Delete";
+    delBtn.onclick = async () => {
+      try {
+        const res = await fetch(`${API_URL}/api/admin/delete-broadcast`, {
+          method: "POST",
+          headers: authHeaders(),
+          body: JSON.stringify({ index: idx })
+        });
+        if (res.ok) {
+          const payload = await res.json();
+          adminAnnouncements = payload.announcements || [];
+          renderAdminBroadcasts();
+        }
+      } catch {
+        console.error("Failed to delete announcement");
+      }
+    };
+
+    div.append(info, delBtn);
     list.appendChild(div);
   });
 }
