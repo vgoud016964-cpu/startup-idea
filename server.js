@@ -253,10 +253,43 @@ app.post('/api/login', async (req, res) => {
   }
 });
 
+app.post('/api/reset-password', async (req, res) => {
+  try {
+    const email = req.body.email?.toLowerCase().trim();
+    const newPassword = req.body.newPassword;
+
+    if (!email || !newPassword) {
+      return res
+        .status(400)
+        .json({ message: 'Email and new password are required.' });
+    }
+    if (newPassword.length < 6) {
+      return res
+        .status(400)
+        .json({ message: 'New password must be at least 6 characters.' });
+    }
+
+    const user = await User.findOne({ email });
+    if (!user) {
+      return res.status(404).json({ message: 'No account found with this email.' });
+    }
+
+    user.password = await bcrypt.hash(newPassword, 10);
+    await user.save();
+    return res.status(200).json({ message: 'Password updated. Please sign in.' });
+  } catch (error) {
+    console.error(error);
+    return res.status(500).json({ message: 'Server error resetting password.' });
+  }
+});
+
 app.get('/api/catalog', requireAuth, async (req, res) => {
   try {
     const adminRecord = await UserData.findOne({ email: PRIMARY_ADMIN_EMAIL });
-    return res.status(200).json({ items: adminRecord?.data?.catalog || [] });
+    return res.status(200).json({
+      items: adminRecord?.data?.catalog || [],
+      announcements: adminRecord?.data?.announcements || [],
+    });
   } catch (error) {
     console.error(error);
     return res.status(500).json({ message: 'Failed to fetch catalog.' });
@@ -289,9 +322,10 @@ app.post('/api/save-data', requireAuth, async (req, res) => {
     if (!isAdminEmail(req.user.email) && data) {
       if ((data.orders?.length || 0) > (oldData.orders?.length || 0)) {
         const latest = data.orders[data.orders.length - 1];
+        const qtyLabel = latest.qty ? ` x${latest.qty}` : '';
         await notifyAllAdmins(
           'New Customer Order',
-          `${req.user.name} ordered: ${latest.name}`
+          `${req.user.name} ordered: ${latest.name}${qtyLabel}`
         );
       }
       if (
@@ -372,7 +406,11 @@ app.get('/api/admin/overview', requireAdmin, async (req, res) => {
         };
       });
 
-    return res.status(200).json({ customers, catalog: adminData.catalog || [] });
+    return res.status(200).json({
+      customers,
+      catalog: adminData.catalog || [],
+      announcements: adminData.announcements || [],
+    });
   } catch (error) {
     console.error(error);
     return res.status(500).json({ message: 'Failed to load admin data.' });
@@ -394,6 +432,47 @@ app.post('/api/admin/catalog', requireAdmin, async (req, res) => {
   } catch (error) {
     console.error(error);
     return res.status(500).json({ message: 'Failed to update catalog.' });
+  }
+});
+
+app.post('/api/admin/broadcast', requireAdmin, async (req, res) => {
+  try {
+    const title = String(req.body.title || 'SOLOCARE Announcement').trim();
+    const message = String(req.body.message || '').trim();
+    if (!message) {
+      return res.status(400).json({ message: 'Broadcast message is required.' });
+    }
+
+    const record = await UserData.findOne({ email: PRIMARY_ADMIN_EMAIL });
+    const current = record?.data || {};
+    current.announcements = current.announcements || [];
+    current.announcements.unshift({
+      title,
+      message,
+      createdAt: new Date().toLocaleString('en-IN'),
+    });
+    current.announcements = current.announcements.slice(0, 10);
+
+    await UserData.findOneAndUpdate(
+      { email: PRIMARY_ADMIN_EMAIL },
+      { data: current },
+      { upsert: true, new: true }
+    );
+
+    const users = await User.find({}, { email: 1 });
+    for (const u of users) {
+      if (!isAdminEmail(u.email)) {
+        await sendRealPush(u.email, title, message);
+      }
+    }
+
+    return res.status(200).json({
+      message: 'Broadcast sent',
+      announcements: current.announcements,
+    });
+  } catch (error) {
+    console.error(error);
+    return res.status(500).json({ message: 'Failed to send broadcast.' });
   }
 });
 
