@@ -260,7 +260,6 @@ h1, h2, h3, .logo-text { font-family: 'Manrope', sans-serif; }
 .item { display: flex; justify-content: space-between; align-items: center; padding: 16px 0; border-bottom: 1px solid var(--border); font-size: 15px; font-weight: 500; gap: 12px; }
 .item:last-child { border-bottom: none; }
 
-/* Store-style product grid & cards (Amazon/Flipkart style) */
 .store-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 20px; }
 .product-card {
   background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius-md);
@@ -1025,6 +1024,7 @@ function showPage(id,button){
    more:"Settings & Profile"
  };
  $("pageTitle").textContent=titles[id]||"SOLOCARE";
+ if (id === "adminOrders" && isAdminUser) loadAdminOverview();
  if (id === "adminGps" && adminMap) setTimeout(() => adminMap.invalidateSize(), 150);
  if (id === "location" && visitorMap) setTimeout(() => visitorMap.invalidateSize(), 150);
  window.scrollTo(0,0);
@@ -1361,7 +1361,7 @@ function renderAdminGps() {
     const first = withGps[0].lastLocation;
     if (!adminMap) {
       adminMap = L.map("adminGpsMap", { attributionControl: false }).setView([first.lat, first.lon], 15);
-L.control.attribution({ prefix: false }).addTo(adminMap);
+      L.control.attribution({ prefix: false }).addTo(adminMap);
       L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png", {
         maxZoom: 19,
         attribution: "© OpenStreetMap"
@@ -1372,7 +1372,10 @@ L.control.attribution({ prefix: false }).addTo(adminMap);
     const bounds = [];
     withGps.forEach(c => {
       const { lat, lon } = c.lastLocation;
-      const marker = L.marker([lat, lon]).addTo(adminMap).bindPopup(`<strong>${c.name}</strong><br>${c.email}`);
+      const marker = L.marker([lat, lon])
+        .addTo(adminMap)
+        .bindTooltip(c.name, { permanent: true, direction: "right", offset: [8, 0] })
+        .bindPopup(`<strong>${c.name}</strong><br>${c.email}`);
       adminMarkers.push(marker);
       bounds.push([lat, lon]);
     });
@@ -1477,7 +1480,7 @@ function updateVisitorMap(lat, lon, accuracy) {
   mapEl.classList.remove("hidden");
   if (!visitorMap) {
     visitorMap = L.map("visitorGpsMap", { attributionControl: false }).setView([lat, lon], 17);
-L.control.attribution({ prefix: false }).addTo(visitorMap);
+    L.control.attribution({ prefix: false }).addTo(visitorMap);
     L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png", {
       maxZoom: 19,
       attribution: "© OpenStreetMap"
@@ -1713,7 +1716,23 @@ function renderOrders(){
   div.appendChild(content);
 
   const btn=document.createElement("button");btn.className="action danger";btn.textContent="Remove";
-  btn.onclick=()=>{ const d=getData();d.orders.splice(i,1);saveData();renderOrders();updateCustomerStats(); };
+  btn.onclick=async ()=>{
+    try {
+      const res = await fetch(`${API_URL}/api/remove-order`, {
+        method: "POST",
+        headers: authHeaders(),
+        body: JSON.stringify({ index: i })
+      });
+      if (res.ok) {
+        const payload = await res.json();
+        getData().orders = payload.orders || [];
+        renderOrders();
+        updateCustomerStats();
+      }
+    } catch {
+      console.error("Failed to remove order");
+    }
+  };
   div.appendChild(btn); list.appendChild(div);
  });
 }
