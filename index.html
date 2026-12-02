@@ -257,43 +257,193 @@ h1, h2, h3, .logo-text { font-family: 'Manrope', sans-serif; }
 .item { display: flex; justify-content: space-between; align-items: center; padding: 16px 0; border-bottom: 1px solid var(--border); font-size: 15px; font-weight: 500; gap: 12px; }
 .item:last-child { border-bottom: none; }
 
-.store-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 20px; }
-.product-card {
-  background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius-md);
-  padding: 18px; display: flex; flex-direction: column; gap: 12px; box-shadow: var(--shadow-sm);
-  transition: 0.2s;
+.store-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(230px, 1fr));
+  gap: 18px;
+  margin-top: 12px;
 }
-.product-card:hover { border-color: #C7D2FE; box-shadow: var(--shadow-md); }
+.product-card {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 16px;
+  padding: 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  box-shadow: 0 2px 8px rgba(15, 23, 42, 0.04);
+  transition: transform 0.2s, box-shadow 0.2s, border-color 0.2s;
+}
+.product-card:hover {
+  transform: translateY(-3px);
+  border-color: #C7D2FE;
+  box-shadow: 0 12px 24px -6px rgba(79, 70, 229, 0.12);
+}
+.product-thumb-wrap {
+  width: 100%;
+  height: 150px;
+  border-radius: 12px;
+  background: #F8FAFC;
+  border: 1px solid #F1F5F9;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 10px;
+  overflow: hidden;
+}
 .product-thumb {
-  width: 100%; height: 160px; border-radius: 12px; object-fit: cover;
-  background: var(--bg-color); border: 1px solid var(--border);
+  max-width: 100%;
+  max-height: 100%;
+  object-fit: contain;
 }
 .product-thumb-placeholder {
-  width: 100%; height: 160px; border-radius: 12px; background: var(--bg-color);
-  border: 1px dashed var(--border); display: grid; place-items: center; font-size: 40px;
+  width: 100%;
+  height: 150px;
+  border-radius: 12px;
+  background: var(--bg-color);
+  border: 1px dashed var(--border);
+  display: grid;
+  place-items: center;
+  font-size: 36px;
 }
-.product-title { font-size: 17px; font-weight: 800; color: var(--text-main); }
-.product-price { font-size: 20px; font-weight: 800; color: var(--primary); }
-.product-price small { font-size: 12px; color: var(--text-muted); font-weight: 600; }
-.qty-row { display: flex; align-items: center; gap: 10px; }
+.product-title {
+  font-size: 15px;
+  font-weight: 700;
+  color: var(--text-main);
+  line-height: 1.35;
+}
+.product-price-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+.product-price {
+  font-size: 19px;
+  font-weight: 800;
+  color: var(--text-main);
+}
+.product-price small {
+  font-size: 12px;
+  color: var(--text-muted);
+  font-weight: 500;
+}
+.qty-row {
+  display: inline-flex;
+  align-items: center;
+  background: var(--bg-color);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  padding: 2px;
+}
 .qty-btn {
-  width: 34px; height: 34px; border-radius: 8px; border: 1px solid var(--border);
-  background: var(--bg-color); font-weight: 800; font-size: 16px; color: var(--text-main);
-  display: grid; place-items: center;
+  width: 28px;
+  height: 28px;
+  border-radius: 8px;
+  background: transparent;
+  font-weight: 800;
+  font-size: 15px;
+  color: var(--text-main);
+  display: grid;
+  place-items: center;
 }
-.qty-btn:hover { background: var(--primary-light); color: var(--primary); border-color: #C7D2FE; }
-.qty-val { min-width: 28px; text-align: center; font-weight: 800; font-size: 15px; }
+.qty-btn:hover {
+  background: var(--surface);
+  color: var(--primary);
+}
+.qty-val {
+  min-width: 26px;
+  text-align: center;
+  font-weight: 700;
+  font-size: 13px;
+}
 .order-note-input {
-  width: 100%; background: var(--bg-color); border: 1px solid var(--border);
-  border-radius: 10px; padding: 10px 12px; font-size: 13px; color: var(--text-main);
+  width: 100%;
+  background: var(--bg-color);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  padding: 9px 11px;
+  font-size: 12.5px;
+  color: var(--text-main);
 }
-.order-note-input:focus { background: var(--surface); border-color: var(--primary); outline: none; }
+.order-note-input:focus {
+  background: var(--surface);
+  border-color: var(--primary);
+  outline: none;
+}
+.buy-btn {
+  width: 100%;
+  background: var(--primary);
+  color: #fff;
+  border-radius: 10px;
+  padding: 11px;
+  font-weight: 700;
+  font-size: 13.5px;
+  margin-top: auto;
+  transition: background 0.2s, transform 0.15s;
+}
+.buy-btn:hover {
+  background: var(--primary-hover);
+}
 
-.grocery-item { display: flex; align-items: center; gap: 16px; padding: 16px 0; border-bottom: 1px solid var(--border); }
-.grocery-item:last-child { border-bottom: none; }
-.grocery-img { width: 60px; height: 60px; border-radius: 10px; object-fit: cover; border: 1px solid var(--border); flex-shrink: 0; }
-.grocery-img-placeholder { width: 60px; height: 60px; border-radius: 10px; background: var(--bg-color); display: grid; place-items: center; font-size: 22px; border: 1px dashed var(--border); flex-shrink: 0; }
-.grocery-content { flex: 1; display: flex; align-items: center; gap: 12px; }
+.order-card {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+  padding: 14px 16px;
+  margin-bottom: 12px;
+  background: var(--bg-color);
+  border: 1px solid var(--border);
+  border-radius: 14px;
+}
+.order-card:last-child {
+  margin-bottom: 0;
+}
+.order-left {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  min-width: 0;
+  flex: 1;
+}
+.grocery-img {
+  width: 64px;
+  height: 64px;
+  border-radius: 10px;
+  object-fit: contain;
+  background: #fff;
+  padding: 4px;
+  border: 1px solid var(--border);
+  flex-shrink: 0;
+}
+.grocery-img-placeholder {
+  width: 64px;
+  height: 64px;
+  border-radius: 10px;
+  background: #fff;
+  display: grid;
+  place-items: center;
+  font-size: 24px;
+  border: 1px dashed var(--border);
+  flex-shrink: 0;
+}
+.order-meta {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+.order-meta-top {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.order-price-tag {
+  font-weight: 800;
+  color: var(--primary);
+  font-size: 14px;
+}
 
 .chatbox { max-height: 280px; overflow-y: auto; display: flex; flex-direction: column; gap: 10px; padding: 16px; background: var(--bg-color); border: 1px solid var(--border); border-radius: 12px; margin-bottom: 12px; }
 .message { padding: 10px 14px; border-radius: 12px; background: var(--surface); border: 1px solid var(--border); max-width: 80%; font-size: 14px; }
@@ -307,7 +457,7 @@ h1, h2, h3, .logo-text { font-family: 'Manrope', sans-serif; }
 footer { text-align: center; color: var(--text-muted); font-size: 13px; padding: 40px 0 20px; font-weight: 500; }
 
 @media(max-width: 1024px) {
-  .cards, .store-grid { grid-template-columns: repeat(2, 1fr); }
+  .cards { grid-template-columns: repeat(2, 1fr); }
   .stats { grid-template-columns: repeat(2, 1fr); }
 }
 @media(max-width: 768px) {
@@ -323,8 +473,9 @@ footer { text-align: center; color: var(--text-muted); font-size: 13px; padding:
   .welcome { padding: 24px; flex-direction: column; text-align: center; }
   .welcome h1 { font-size: 28px; }
   .sos { flex-direction: column; text-align: center; gap: 16px; }
-  .cards, .store-grid { grid-template-columns: 1fr; }
+  .cards { grid-template-columns: 1fr; }
   .topbar { flex-direction: column; align-items: flex-start; gap: 12px; }
+  .order-card { flex-direction: column; align-items: stretch; }
 }
 </style>
 </head>
@@ -1331,29 +1482,45 @@ function renderAdminCatalog() {
     list.innerHTML = "<p style='color:var(--text-muted);font-size:14px;'>No items uploaded yet.</p>";
     return;
   }
+  const grid = document.createElement("div");
+  grid.className = "store-grid";
+
   adminCatalog.forEach((item, idx) => {
-    const div = document.createElement("div");
-    div.className = "grocery-item";
+    const card = document.createElement("div");
+    card.className = "product-card";
+
     if (item.image) {
+      const wrap = document.createElement("div");
+      wrap.className = "product-thumb-wrap";
       const img = document.createElement("img");
       img.src = item.image;
-      img.className = "grocery-img";
-      div.appendChild(img);
+      img.alt = item.name;
+      img.className = "product-thumb";
+      wrap.appendChild(img);
+      card.appendChild(wrap);
     } else {
       const ph = document.createElement("div");
-      ph.className = "grocery-img-placeholder";
+      ph.className = "product-thumb-placeholder";
       ph.textContent = "🛒";
-      div.appendChild(ph);
+      card.appendChild(ph);
     }
-    const content = document.createElement("div");
-    content.className = "grocery-content";
-    const priceTag = Number(item.price) > 0 ? ` · ₹${Number(item.price)}` : "";
-    content.innerHTML = `<strong>${item.name}${priceTag}</strong>`;
-    div.appendChild(content);
+
+    const title = document.createElement("div");
+    title.className = "product-title";
+    title.textContent = item.name;
+    card.appendChild(title);
+
+    const price = document.createElement("div");
+    price.className = "product-price";
+    price.innerHTML = Number(item.price) > 0 ? `₹${Number(item.price)}` : `<small>Price on delivery</small>`;
+    card.appendChild(price);
 
     const del = document.createElement("button");
     del.className = "action danger";
-    del.textContent = "Remove";
+    del.style.width = "100%";
+    del.style.justifyContent = "center";
+    del.style.margin = "auto 0 0 0";
+    del.textContent = "Remove Product";
     del.onclick = async () => {
       adminCatalog.splice(idx, 1);
       await fetch(`${API_URL}/api/admin/catalog`, {
@@ -1363,9 +1530,11 @@ function renderAdminCatalog() {
       });
       renderAdminCatalog();
     };
-    div.appendChild(del);
-    list.appendChild(div);
+    card.appendChild(del);
+    grid.appendChild(card);
   });
+
+  list.appendChild(grid);
 }
 
 function renderAdminCustomers() {
@@ -1427,33 +1596,43 @@ function renderAdminOrders() {
   adminCustomers.forEach((c, cIdx) => {
     (c.orders || []).forEach((o, oIdx) => {
       count++;
-      const div = document.createElement("div");
-      div.className = "grocery-item";
+      const card = document.createElement("div");
+      card.className = "order-card";
+
+      const left = document.createElement("div");
+      left.className = "order-left";
 
       if (o.image) {
         const img = document.createElement("img");
         img.src = o.image;
         img.className = "grocery-img";
-        div.appendChild(img);
+        left.appendChild(img);
       } else {
         const ph = document.createElement("div");
         ph.className = "grocery-img-placeholder";
         ph.textContent = "🛒";
-        div.appendChild(ph);
+        left.appendChild(ph);
       }
 
-      const content = document.createElement("div");
-      content.className = "grocery-content";
+      const meta = document.createElement("div");
+      meta.className = "order-meta";
       const pill = `<span class="status-pill ${o.done ? "done" : ""}">${o.done ? "Completed" : "Open"}</span>`;
       const qtyText = o.qty ? ` × ${o.qty}` : "";
-      const totalText = Number(o.totalPrice || o.price) > 0 ? ` · ₹${Number(o.totalPrice || o.price)}` : "";
-      const noteText = o.note ? `<br><small style="color:var(--text-main)">Note: ${o.note}</small>` : "";
-      content.innerHTML = `<div><strong>${o.name}${qtyText}${totalText}</strong> ${pill}<br><small style="color:var(--text-muted)">${c.name} (${c.email})</small>${noteText}</div>`;
-      div.appendChild(content);
+      const totalVal = Number(o.totalPrice || o.price);
+      const totalHtml = totalVal > 0 ? `<span class="order-price-tag">₹${totalVal}</span>` : "";
+      const noteText = o.note ? `<small style="color:var(--text-main)">Note: ${o.note}</small>` : "";
+      meta.innerHTML = `
+        <div class="order-meta-top"><strong>${o.name}${qtyText}</strong> ${totalHtml} ${pill}</div>
+        <small style="color:var(--text-muted)">${c.name} · ${c.email}</small>
+        ${noteText}
+      `;
+      left.appendChild(meta);
+      card.appendChild(left);
 
       const toggleBtn = document.createElement("button");
-      toggleBtn.className = "action secondary";
-      toggleBtn.textContent = o.done ? "Reopen" : "Complete";
+      toggleBtn.className = o.done ? "action secondary" : "action";
+      toggleBtn.style.margin = "0";
+      toggleBtn.textContent = o.done ? "Reopen" : "✓ Complete";
       toggleBtn.onclick = async () => {
         adminCustomers[cIdx].orders[oIdx].done = !o.done;
         await fetch(`${API_URL}/api/admin/update-customer`, {
@@ -1463,12 +1642,12 @@ function renderAdminOrders() {
         });
         renderAdminAll();
       };
-      div.appendChild(toggleBtn);
-      list.appendChild(div);
+      card.appendChild(toggleBtn);
+      list.appendChild(card);
     });
   });
 
-  if (count === 0) list.innerHTML = "<p>No customer orders yet.</p>";
+  if (count === 0) list.innerHTML = "<p style='color:var(--text-muted);font-size:14px;'>No customer orders yet.</p>";
 }
 
 function renderAdminServices() {
@@ -1764,11 +1943,14 @@ function renderVisitorCatalog() {
     card.className = "product-card";
 
     if (item.image) {
+      const wrap = document.createElement("div");
+      wrap.className = "product-thumb-wrap";
       const img = document.createElement("img");
       img.src = item.image;
       img.alt = item.name;
       img.className = "product-thumb";
-      card.appendChild(img);
+      wrap.appendChild(img);
+      card.appendChild(wrap);
     } else {
       const ph = document.createElement("div");
       ph.className = "product-thumb-placeholder";
@@ -1781,17 +1963,19 @@ function renderVisitorCatalog() {
     title.textContent = item.name;
     card.appendChild(title);
 
+    const priceRow = document.createElement("div");
+    priceRow.className = "product-price-row";
+
     const priceEl = document.createElement("div");
     priceEl.className = "product-price";
     const updatePriceText = () => {
       if (unitPrice > 0) {
-        priceEl.innerHTML = `₹${unitPrice * qty} <small>(₹${unitPrice} each)</small>`;
+        priceEl.innerHTML = `₹${unitPrice * qty} <small>(₹${unitPrice}/ea)</small>`;
       } else {
         priceEl.innerHTML = `<small>Price on delivery</small>`;
       }
     };
     updatePriceText();
-    card.appendChild(priceEl);
 
     const qtyRow = document.createElement("div");
     qtyRow.className = "qty-row";
@@ -1820,7 +2004,8 @@ function renderVisitorCatalog() {
       updatePriceText();
     };
     qtyRow.append(minusBtn, qtyVal, plusBtn);
-    card.appendChild(qtyRow);
+    priceRow.append(priceEl, qtyRow);
+    card.appendChild(priceRow);
 
     const noteInput = document.createElement("input");
     noteInput.className = "order-note-input";
@@ -1828,9 +2013,7 @@ function renderVisitorCatalog() {
     card.appendChild(noteInput);
 
     const orderBtn = document.createElement("button");
-    orderBtn.className = "primary";
-    orderBtn.style.padding = "12px";
-    orderBtn.style.fontSize = "14px";
+    orderBtn.className = "buy-btn";
     orderBtn.textContent = "Buy Now";
     orderBtn.onclick = async () => {
       const d = getData();
@@ -1866,23 +2049,30 @@ function renderOrders(){
  if(!items.length){ list.innerHTML="<p style='color:var(--text-muted);font-size:14px;'>No orders yet.</p>"; return; }
 
  items.forEach((g,i)=>{
-  const div=document.createElement("div");div.className="grocery-item";
+  const card=document.createElement("div");card.className="order-card";
+
+  const left=document.createElement("div");left.className="order-left";
 
   if(g.image){
-    const img=document.createElement("img"); img.src=g.image; img.className="grocery-img"; div.appendChild(img);
+    const img=document.createElement("img"); img.src=g.image; img.className="grocery-img"; left.appendChild(img);
   } else {
-    const ph=document.createElement("div"); ph.className="grocery-img-placeholder"; ph.textContent="🛒"; div.appendChild(ph);
+    const ph=document.createElement("div"); ph.className="grocery-img-placeholder"; ph.textContent="🛒"; left.appendChild(ph);
   }
 
-  const content=document.createElement("div"); content.className="grocery-content";
+  const meta=document.createElement("div"); meta.className="order-meta";
   const pill = `<span class="status-pill ${g.done ? "done" : ""}">${g.done ? "Completed" : "Open"}</span>`;
   const qtyText = g.qty ? ` × ${g.qty}` : "";
-  const totalText = Number(g.totalPrice || g.price) > 0 ? ` · ₹${Number(g.totalPrice || g.price)}` : "";
-  const noteText = g.note ? `<br><small style="color:var(--text-muted)">Note: ${g.note}</small>` : "";
-  content.innerHTML = `<div><strong>${g.name}${qtyText}${totalText}</strong> ${pill}${noteText}</div>`;
-  div.appendChild(content);
+  const totalVal = Number(g.totalPrice || g.price);
+  const totalHtml = totalVal > 0 ? `<span class="order-price-tag">₹${totalVal}</span>` : "";
+  const noteText = g.note ? `<small style="color:var(--text-muted)">Note: ${g.note}</small>` : "";
+  meta.innerHTML = `
+    <div class="order-meta-top"><strong>${g.name}${qtyText}</strong> ${totalHtml} ${pill}</div>
+    ${noteText}
+  `;
+  left.appendChild(meta);
+  card.appendChild(left);
 
-  const btn=document.createElement("button");btn.className="action danger";btn.textContent="Remove";
+  const btn=document.createElement("button");btn.className="action danger";btn.style.margin="0";btn.textContent="Remove";
   btn.onclick=async ()=>{
     try {
       const res = await fetch(`${API_URL}/api/remove-order`, {
@@ -1900,7 +2090,7 @@ function renderOrders(){
       console.error("Failed to remove order");
     }
   };
-  div.appendChild(btn); list.appendChild(div);
+  card.appendChild(btn); list.appendChild(card);
  });
 }
 
