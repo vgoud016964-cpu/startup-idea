@@ -49,12 +49,10 @@ button { cursor: pointer; border: none; background: none; }
 
 h1, h2, h3, .logo-text { font-family: 'Manrope', sans-serif; }
 
-/* --- PERFECT LOGO SCALING --- */
 .logo { display: block; object-fit: contain; }
 .auth-right .logo { height: 70px; margin: 0 auto 30px; }
 .sidebar .logo { height: 45px; margin: 0 0 40px 10px; }
 
-/* --- AUTH SCREEN --- */
 .auth { min-height: 100vh; display: grid; grid-template-columns: 1fr 1fr; }
 .auth-left {
   padding: 60px;
@@ -95,7 +93,6 @@ h1, h2, h3, .logo-text { font-family: 'Manrope', sans-serif; }
 .auth-box h2 { font-size: 32px; margin-bottom: 8px; letter-spacing: -0.5px; font-weight: 800; }
 .subtitle { color: var(--text-muted); margin-bottom: 32px; font-size: 15px; font-weight: 500; }
 
-/* Forms */
 .field { margin-bottom: 20px; }
 .field label { display: flex; align-items: center; justify-content: space-between; gap: 8px; font-size: 14px; font-weight: 600; margin-bottom: 8px; color: var(--text-main); }
 .field-label-left { display: flex; align-items: center; gap: 8px; }
@@ -125,7 +122,6 @@ h1, h2, h3, .logo-text { font-family: 'Manrope', sans-serif; }
 .error { background: #FEF2F2; color: #B91C1C; border: 1px solid #FECACA; padding: 12px; border-radius: 10px; margin-top: 20px; font-size: 14px; font-weight: 500; }
 .success-msg { background: #ECFDF5; color: #065F46; border: 1px solid #A7F3D0; padding: 12px; border-radius: 10px; margin-top: 20px; font-size: 14px; font-weight: 500; }
 
-/* --- DASHBOARD --- */
 #dashboard { display: none; min-height: 100vh; }
 .sidebar {
   position: fixed; inset: 0 auto 0 0; width: 260px; background: var(--surface);
@@ -333,7 +329,6 @@ footer { text-align: center; color: var(--text-muted); font-size: 13px; padding:
 </head>
 <body>
 
-<!-- AUTHENTICATION -->
 <section class="auth" id="auth">
  <div class="auth-left">
   <div class="hero">
@@ -467,7 +462,6 @@ footer { text-align: center; color: var(--text-muted); font-size: 13px; padding:
  </div>
 </section>
 
-<!-- DASHBOARD -->
 <div id="dashboard">
  <aside class="sidebar">
   <img src="logo.png" alt="SOLOCARE" class="logo">
@@ -507,7 +501,6 @@ footer { text-align: center; color: var(--text-muted); font-size: 13px; padding:
    <button onclick="showPage('more')">Settings</button>
   </header>
 
-  <!-- ADMIN PAGES -->
   <section class="page" id="adminCustomers">
    <div class="stats">
     <div class="stat"><small>Customers</small><h2 id="admStatCustomers">0</h2></div>
@@ -576,7 +569,6 @@ footer { text-align: center; color: var(--text-muted); font-size: 13px; padding:
    </div>
   </section>
 
-  <!-- CUSTOMER PAGES -->
   <section class="page" id="home">
    <div class="welcome">
     <div><small>YOUR PERSONAL SPACE</small><h1>Good to see you, <span id="welcomeName">Friend</span>!</h1><p>Orders, services, location, and support in one place.</p></div>
@@ -588,7 +580,10 @@ footer { text-align: center; color: var(--text-muted); font-size: 13px; padding:
    </div>
    <div class="sos">
     <div><h3>Need urgent assistance?</h3><p>Contact your trusted emergency person immediately.</p></div>
-    <button onclick="emergency()">SOS HELP</button>
+    <div style="display:flex;gap:10px;flex-wrap:wrap;">
+     <button onclick="callTrustedContact()">📞 CALL CONTACT</button>
+     <button onclick="emergency()">🚨 SOS SMS</button>
+    </div>
    </div>
    <div class="stats">
     <div class="stat"><small>Available items</small><h2 id="custCatalogStat">0</h2></div>
@@ -694,6 +689,7 @@ let visitorAccuracyCircle = null;
 let adminMap = null;
 let adminMarkers = [];
 let swRegistration = null;
+let autoSyncTimer = null;
 const API_URL = "https://solocare-api.onrender.com";
 
 fetch(`${API_URL}/api/health`, { cache: "no-store" }).catch(() => {});
@@ -818,14 +814,10 @@ function getData() {
 
 function notifyTrustedNumber(text, phoneOverride) {
   const d = getData();
-  const phone = phoneOverride || d.contactPhone;
+  const phone = (phoneOverride || d.contactPhone || "").trim();
   if (!phone) return;
-  const digits = phone.replace(/[^\d]/g, "");
-  if (digits.length >= 10) {
-    window.open("https://wa.me/" + digits + "?text=" + encodeURIComponent(text), "_blank", "noopener");
-  } else {
-    window.location.href = "sms:" + encodeURIComponent(phone) + "?body=" + encodeURIComponent(text);
-  }
+  const sep = /iPhone|iPad|iPod/i.test(navigator.userAgent) ? "&" : "?";
+  window.location.href = `sms:${encodeURIComponent(phone)}${sep}body=${encodeURIComponent(text)}`;
 }
 
 function showError(message){ $("authError").textContent=message; $("authError").classList.remove("hidden"); $("authSuccess").classList.add("hidden"); }
@@ -971,7 +963,41 @@ async function openDashboard(name){
    updateCustomerStats();
    showPage("home");
  }
+ startAutoSync();
  window.scrollTo(0,0);
+}
+
+function startAutoSync() {
+  stopAutoSync();
+  autoSyncTimer = setInterval(async () => {
+    if (!authToken || document.hidden) return;
+    const activeEl = document.activeElement;
+    const isTyping = activeEl && ["INPUT", "TEXTAREA", "SELECT"].includes(activeEl.tagName);
+
+    if (isAdminUser) {
+      if (isTyping && activeEl.id !== "adminMsgCustomer") return;
+      await loadAdminOverview();
+    } else {
+      if (isTyping) return;
+      const prevCatalogJson = JSON.stringify(adminCatalog);
+      await Promise.all([fetchUserData(), fetchSharedCatalog()]);
+      renderCustomerBroadcast();
+      if (JSON.stringify(adminCatalog) !== prevCatalogJson) {
+        renderVisitorCatalog();
+      }
+      renderOrders();
+      renderServices();
+      renderChat();
+      updateCustomerStats();
+    }
+  }, 15000);
+}
+
+function stopAutoSync() {
+  if (autoSyncTimer) {
+    clearInterval(autoSyncTimer);
+    autoSyncTimer = null;
+  }
 }
 
 (function restoreSession() {
@@ -985,6 +1011,7 @@ async function openDashboard(name){
 
 function logout(){
  stopLiveGps();
+ stopAutoSync();
  currentEmail=""; authToken=""; isAdminUser=false; currentData={}; adminCustomers=[]; adminCatalog=[]; adminAnnouncements=[];
  localStorage.removeItem("solocare_token");
  localStorage.removeItem("solocare_name");
@@ -1030,7 +1057,6 @@ function showPage(id,button){
  window.scrollTo(0,0);
 }
 
-// --- ADMIN ONLY FUNCTIONS ---
 async function loadAdminOverview() {
   if (!isAdminUser) return;
   try {
@@ -1256,6 +1282,15 @@ function renderAdminCustomers() {
     info.innerHTML = `<strong>${c.name}</strong><br><small style="color:var(--text-muted)">${c.email}${c.contactPhone ? " · Trusted: " + c.contactPhone : ""}</small>`;
 
     const actions = document.createElement("div");
+    if (c.contactPhone) {
+      const callBtn = document.createElement("a");
+      callBtn.href = "tel:" + encodeURIComponent(c.contactPhone.trim());
+      callBtn.className = "action";
+      callBtn.style.textDecoration = "none";
+      callBtn.textContent = "📞 Call";
+      actions.appendChild(callBtn);
+    }
+
     const msgBtn = document.createElement("button");
     msgBtn.className = "action secondary";
     msgBtn.textContent = "Message";
@@ -1489,7 +1524,6 @@ async function sendAdminMessage() {
 }
 $("adminChatInput").addEventListener("keydown", e => { if (e.key === "Enter") sendAdminMessage(); });
 
-// --- VISITOR / CUSTOMER FUNCTIONS ---
 function updateCustomerStats() {
   const d = getData();
   $("custCatalogStat").textContent = adminCatalog.length;
@@ -1569,23 +1603,34 @@ function stopLiveGps() {
   if ($("gpsStopBtn")) $("gpsStopBtn").classList.add("hidden");
 }
 
-async function emergency(){
- const d=getData();
- if(!d.contactPhone){ alert("Please add a trusted contact in More first."); showPage("more"); return; }
- if(!confirm("Send emergency notification to " + d.contactPhone + "?"))return;
+async function emergency() {
+  const d = getData();
+  if (!d.contactPhone) {
+    alert("Please add a trusted contact in More first.");
+    showPage("more");
+    return;
+  }
+  if (!confirm("Send emergency SMS to " + d.contactPhone + "?")) return;
 
- const send=async locationText=>{
+  const locText = d.lastLocation?.lat
+    ? `My location: https://maps.google.com/?q=${d.lastLocation.lat},${d.lastLocation.lon}`
+    : "Location unavailable.";
+  const alertMsg = `SOLOCARE ALERT: I need assistance. Please contact me. ${locText}`;
+
+  notifyTrustedNumber(alertMsg);
+
   d.sosTriggeredAt = new Date().toISOString();
   await saveData();
-  notifyTrustedNumber("SOLOCARE ALERT: I need assistance. Please contact me. " + locationText);
- };
- if(navigator.geolocation){
-  navigator.geolocation.getCurrentPosition(pos=>{
-   const lat=pos.coords.latitude, lon=pos.coords.longitude;
-   d.lastLocation = { lat, lon, accuracy: Math.round(pos.coords.accuracy || 0), updatedAt: new Date().toISOString() };
-   send("My location: https://maps.google.com/?q="+lat+","+lon);
-  },()=>send("Location unavailable."),{enableHighAccuracy:true, maximumAge:0, timeout:15000});
- }else send("Location unavailable.");
+}
+
+function callTrustedContact() {
+  const d = getData();
+  if (!d.contactPhone) {
+    alert("Please add a trusted contact in More first.");
+    showPage("more");
+    return;
+  }
+  window.location.href = "tel:" + encodeURIComponent(d.contactPhone.trim());
 }
 
 function renderCustomerBroadcast() {
@@ -1707,8 +1752,6 @@ function renderVisitorCatalog() {
       updatePriceText();
       renderOrders();
       updateCustomerStats();
-      const summary = `${item.name} x${d.orders[d.orders.length - 1].qty}${totalPrice > 0 ? " (₹" + totalPrice + ")" : ""}${note ? " - " + note : ""}`;
-      notifyTrustedNumber(`SOLOCARE Order placed: ${summary}`);
     };
     card.appendChild(orderBtn);
     grid.appendChild(card);
@@ -1825,7 +1868,6 @@ async function saveContact(){
  d.contactName=name;d.contactPhone=phone;
  await saveData();
  $("contactResult").textContent="Trusted contact saved: "+(name||"Contact")+" · "+phone;
- notifyTrustedNumber(`SOLOCARE Notification: ${$("sideName").textContent} added ${phone} as their trusted contact.`, phone);
 }
 
 function loadData(){
