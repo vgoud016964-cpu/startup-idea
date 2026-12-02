@@ -12,6 +12,7 @@
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Manrope:wght@600;700;800&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" crossorigin=""/>
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" crossorigin=""></script>
+<script src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js"></script>
 <style>
 :root {
   --primary: #4F46E5;
@@ -501,6 +502,18 @@ footer { text-align: center; color: var(--text-muted); font-size: 13px; padding:
    <button onclick="showPage('more')">Settings</button>
   </header>
 
+  <div id="voiceCallBar" class="sos hidden" style="background:var(--primary-light);border-color:#C7D2FE;">
+   <div>
+    <h3 id="voiceCallTitle" style="color:var(--primary);">Incoming Voice Call...</h3>
+    <p id="voiceCallStatus" style="color:var(--text-main);">Ready</p>
+   </div>
+   <div style="display:flex;gap:10px;flex-wrap:wrap;">
+    <button id="voiceAnswerBtn" class="action" onclick="answerVoiceCall()">📞 ANSWER</button>
+    <button id="voiceHangupBtn" class="action danger" onclick="endVoiceCall()">✖ END CALL</button>
+   </div>
+  </div>
+  <audio id="remoteVoiceAudio" autoplay></audio>
+
   <section class="page" id="adminCustomers">
    <div class="stats">
     <div class="stat"><small>Customers</small><h2 id="admStatCustomers">0</h2></div>
@@ -557,6 +570,7 @@ footer { text-align: center; color: var(--text-muted); font-size: 13px; padding:
     <div class="chatbox" id="adminChatbox"></div>
     <input class="small-input" id="adminChatInput" placeholder="Reply to customer..." style="width:70%">
     <button class="action" onclick="sendAdminMessage()">SEND</button>
+    <button class="action secondary" onclick="callSelectedCustomerVoice()">📞 CALL CUSTOMER</button>
    </div>
   </section>
 
@@ -594,7 +608,7 @@ footer { text-align: center; color: var(--text-muted); font-size: 13px; padding:
    <div class="cards">
     <div class="card" onclick="showPage('orders')"><div class="card-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="21" r="1"/><circle cx="20" cy="21" r="1"/><path d="M1 1h4l2.68 13.39a2 2 0 0 0 2 1.61h9.72a2 2 0 0 0 2-1.61L23 6H6"/></svg></div><h3>Orders</h3><p>Browse items, set quantity & delivery notes, and place orders.</p><a>Open Orders</a></div>
     <div class="card" onclick="showPage('services')"><div class="card-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94l-3.76 3.76z"/></svg></div><h3>Services</h3><p>Request Electrician, Plumber, Cleaning, or Laundry.</p><a>Open Services</a></div>
-    <div class="card" onclick="showPage('messages')"><div class="card-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg></div><h3>Messages</h3><p>Message Admin directly.</p><a>Open Messages</a></div>
+    <div class="card" onclick="showPage('messages')"><div class="card-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg></div><h3>Messages</h3><p>Message or call Admin directly.</p><a>Open Messages</a></div>
    </div>
   </section>
 
@@ -628,6 +642,7 @@ footer { text-align: center; color: var(--text-muted); font-size: 13px; padding:
     <div class="chatbox" id="chatbox"></div>
     <input class="small-input" id="chatInput" placeholder="Write a message to Admin..." style="width:70%">
     <button class="action" onclick="sendChat()">SEND</button>
+    <button class="action secondary" onclick="startVoiceCall('solocare_admin_desk', 'Admin')">📞 CALL ADMIN</button>
    </div>
   </section>
 
@@ -690,6 +705,10 @@ let adminMap = null;
 let adminMarkers = [];
 let swRegistration = null;
 let autoSyncTimer = null;
+let voicePeer = null;
+let activeMediaCall = null;
+let incomingMediaCall = null;
+let localMicStream = null;
 const API_URL = "https://solocare-api.onrender.com";
 
 fetch(`${API_URL}/api/health`, { cache: "no-store" }).catch(() => {});
@@ -964,6 +983,7 @@ async function openDashboard(name){
    showPage("home");
  }
  startAutoSync();
+ initVoicePeer();
  window.scrollTo(0,0);
 }
 
@@ -1000,6 +1020,84 @@ function stopAutoSync() {
   }
 }
 
+function emailToPeerId(email) {
+  return "solocare_" + String(email || "").toLowerCase().replace(/[^a-z0-9]/g, "_");
+}
+
+function initVoicePeer() {
+  if (!window.Peer || !currentEmail) return;
+  if (voicePeer && !voicePeer.destroyed) return;
+  const myPeerId = isAdminUser ? "solocare_admin_desk" : emailToPeerId(currentEmail);
+  voicePeer = new Peer(myPeerId);
+
+  voicePeer.on("call", call => {
+    incomingMediaCall = call;
+    $("voiceCallBar").classList.remove("hidden");
+    $("voiceAnswerBtn").classList.remove("hidden");
+    $("voiceCallTitle").textContent = "Incoming Browser Voice Call";
+    $("voiceCallStatus").textContent = "Click Answer and allow microphone access.";
+  });
+}
+
+function attachCallStream(call, label) {
+  activeMediaCall = call;
+  $("voiceCallBar").classList.remove("hidden");
+  $("voiceAnswerBtn").classList.add("hidden");
+  $("voiceCallTitle").textContent = `Connected: ${label}`;
+  $("voiceCallStatus").textContent = "Live PC-to-PC audio active.";
+
+  call.on("stream", remoteStream => {
+    $("remoteVoiceAudio").srcObject = remoteStream;
+  });
+  call.on("close", endVoiceCall);
+  call.on("error", endVoiceCall);
+}
+
+async function startVoiceCall(targetPeerId, label) {
+  if (!voicePeer || voicePeer.destroyed) initVoicePeer();
+  try {
+    localMicStream = await navigator.mediaDevices.getUserMedia({ audio: true, video: false });
+    $("voiceCallBar").classList.remove("hidden");
+    $("voiceAnswerBtn").classList.add("hidden");
+    $("voiceCallTitle").textContent = `Calling ${label}...`;
+    $("voiceCallStatus").textContent = "Waiting for them to answer on their PC/phone...";
+    const call = voicePeer.call(targetPeerId, localMicStream);
+    attachCallStream(call, label);
+  } catch {
+    alert("Please allow microphone permission in your browser to make a PC call.");
+  }
+}
+
+function callSelectedCustomerVoice() {
+  const email = $("adminMsgCustomer").value;
+  if (!email) { alert("Select a customer first."); return; }
+  const cust = adminCustomers.find(c => c.email === email);
+  startVoiceCall(emailToPeerId(email), cust ? cust.name : email);
+}
+
+async function answerVoiceCall() {
+  if (!incomingMediaCall) return;
+  try {
+    localMicStream = await navigator.mediaDevices.getUserMedia({ audio: true, video: false });
+    incomingMediaCall.answer(localMicStream);
+    attachCallStream(incomingMediaCall, "SOLOCARE Caller");
+    incomingMediaCall = null;
+  } catch {
+    alert("Microphone permission is required to answer the call.");
+  }
+}
+
+function endVoiceCall() {
+  if (activeMediaCall) { activeMediaCall.close(); activeMediaCall = null; }
+  if (incomingMediaCall) { incomingMediaCall.close(); incomingMediaCall = null; }
+  if (localMicStream) {
+    localMicStream.getTracks().forEach(t => t.stop());
+    localMicStream = null;
+  }
+  $("remoteVoiceAudio").srcObject = null;
+  $("voiceCallBar").classList.add("hidden");
+}
+
 (function restoreSession() {
   const savedToken = localStorage.getItem("solocare_token");
   const savedName = localStorage.getItem("solocare_name");
@@ -1012,6 +1110,8 @@ function stopAutoSync() {
 function logout(){
  stopLiveGps();
  stopAutoSync();
+ endVoiceCall();
+ if (voicePeer) { voicePeer.destroy(); voicePeer = null; }
  currentEmail=""; authToken=""; isAdminUser=false; currentData={}; adminCustomers=[]; adminCatalog=[]; adminAnnouncements=[];
  localStorage.removeItem("solocare_token");
  localStorage.removeItem("solocare_name");
