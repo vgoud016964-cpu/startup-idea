@@ -4,7 +4,7 @@ import cors from 'cors';
 import bcrypt from 'bcryptjs';
 import jwt from 'jsonwebtoken';
 import multer from 'multer';
-import { v2 as cloudinary } from 'cloudinary';
+import ImageKit, { toFile } from '@imagekit/nodejs';
 import webpush from 'web-push';
 
 const app = express();
@@ -43,11 +43,9 @@ app.use(
 
 app.use(express.json({ limit: '10mb' }));
 
-cloudinary.config({
-  cloud_name: process.env.CLOUDINARY_CLOUD_NAME,
-  api_key: process.env.CLOUDINARY_API_KEY,
-  api_secret: process.env.CLOUDINARY_API_SECRET,
-});
+const imagekit = process.env.IMAGEKIT_PRIVATE_KEY
+  ? new ImageKit({ privateKey: process.env.IMAGEKIT_PRIVATE_KEY })
+  : null;
 
 const vapidKeys =
   process.env.VAPID_PUBLIC_KEY && process.env.VAPID_PRIVATE_KEY
@@ -404,13 +402,18 @@ app.post(
       if (!req.file) {
         return res.status(400).json({ message: 'No image file provided.' });
       }
-      const b64 = Buffer.from(req.file.buffer).toString('base64');
-      const dataURI = `data:${req.file.mimetype};base64,${b64}`;
+      if (!imagekit) {
+        return res
+          .status(503)
+          .json({ message: 'Image upload is not configured.' });
+      }
 
-      const result = await cloudinary.uploader.upload(dataURI, {
-        folder: 'solocare_catalog',
+      const result = await imagekit.files.upload({
+        file: await toFile(req.file.buffer, req.file.originalname),
+        fileName: req.file.originalname,
+        folder: '/solocare_catalog',
       });
-      return res.status(200).json({ url: result.secure_url });
+      return res.status(200).json({ url: result.url });
     } catch (error) {
       console.error(error);
       return res.status(500).json({ message: 'Image upload failed.' });
