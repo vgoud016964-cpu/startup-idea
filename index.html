@@ -845,6 +845,7 @@ footer { text-align: center; color: var(--text-muted); font-size: 13px; padding:
 "use strict";
 
 const $ = id => document.getElementById(id);
+const APP_BUILD_VERSION = "12";
 let currentEmail = "";
 let authToken = "";
 let isAdminUser = false;
@@ -863,6 +864,7 @@ let visitorAccuracyCircle = null;
 let adminMap = null;
 let adminMarkers = [];
 let swRegistration = null;
+let serviceWorkerReloading = false;
 let autoSyncTimer = null;
 let catalogStreamController = null;
 let voicePeer = null;
@@ -874,11 +876,23 @@ const API_URL = "https://solocare-api.onrender.com";
 fetch(`${API_URL}/api/health`, { cache: "no-store" }).catch(() => {});
 
 if ("serviceWorker" in navigator) {
+  navigator.serviceWorker.addEventListener("controllerchange", () => {
+    if (serviceWorkerReloading) return;
+    serviceWorkerReloading = true;
+    const url = new URL(window.location.href);
+    url.searchParams.set("_app", APP_BUILD_VERSION);
+    window.location.replace(url.href);
+  });
+
   window.addEventListener("load", async () => {
     try {
-      swRegistration = await navigator.serviceWorker.register("./sw.js");
-    } catch {
-      console.error("Service worker registration failed");
+      swRegistration = await navigator.serviceWorker.register(
+        `./sw.js?build=${APP_BUILD_VERSION}`,
+        { updateViaCache: "none" }
+      );
+      await swRegistration.update();
+    } catch (error) {
+      console.error("Service worker registration or update failed", error);
     }
   });
 }
