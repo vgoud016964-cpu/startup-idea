@@ -518,6 +518,60 @@ app.get('/api/admin/overview', requireAdmin, async (req, res) => {
   }
 });
 
+app.post('/api/admin/catalog/item', requireAdmin, async (req, res) => {
+  try {
+    const { item } = req.body;
+    if (
+      !item ||
+      typeof item !== 'object' ||
+      typeof item.name !== 'string' ||
+      !item.name.trim()
+    ) {
+      return res.status(400).json({ message: 'A named catalog item is required.' });
+    }
+
+    const savedItem = { ...item, id: new mongoose.Types.ObjectId().toString(), image: '' };
+    const record = await UserData.findOneAndUpdate(
+      { email: PRIMARY_ADMIN_EMAIL },
+      { $push: { 'data.catalog': savedItem } },
+      { upsert: true, new: true }
+    );
+    const catalog = record?.data?.catalog || [];
+    broadcastCatalog(catalog);
+    void notifyAllCustomers(
+      'New product available',
+      `${savedItem.name} was added to the SOLOCARE catalog.`
+    ).catch((error) => console.error('Failed to notify customers about a new product:', error));
+
+    return res.status(200).json({ item: savedItem });
+  } catch (error) {
+    console.error(error);
+    return res.status(500).json({ message: 'Failed to add catalog item.' });
+  }
+});
+
+app.post('/api/admin/catalog/item/image', requireAdmin, async (req, res) => {
+  try {
+    const { itemId, image } = req.body;
+    if (typeof itemId !== 'string' || typeof image !== 'string' || !image.trim()) {
+      return res.status(400).json({ message: 'A catalog item and image URL are required.' });
+    }
+
+    const record = await UserData.findOneAndUpdate(
+      { email: PRIMARY_ADMIN_EMAIL, 'data.catalog.id': itemId },
+      { $set: { 'data.catalog.$.image': image } },
+      { new: true }
+    );
+    if (!record) return res.status(404).json({ message: 'Catalog item not found.' });
+
+    broadcastCatalog(record.data?.catalog || []);
+    return res.status(200).json({ message: 'Catalog image updated.' });
+  } catch (error) {
+    console.error(error);
+    return res.status(500).json({ message: 'Failed to update catalog image.' });
+  }
+});
+
 app.post('/api/admin/catalog', requireAdmin, async (req, res) => {
   try {
     const { catalog } = req.body;

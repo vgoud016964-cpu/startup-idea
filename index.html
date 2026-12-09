@@ -1545,6 +1545,34 @@ function previewAdminCatalogImage(event) {
   preview.appendChild(img);
 }
 
+async function optimizeCatalogImage(file) {
+  if (typeof createImageBitmap !== "function") return file;
+  let bitmap;
+  try {
+    bitmap = await createImageBitmap(file);
+  } catch (error) {
+    console.warn("Could not optimize product image; uploading the original", error);
+    return file;
+  }
+
+  try {
+    const scale = Math.min(1, 1200 / Math.max(bitmap.width, bitmap.height));
+    const canvas = document.createElement("canvas");
+    canvas.width = Math.max(1, Math.round(bitmap.width * scale));
+    canvas.height = Math.max(1, Math.round(bitmap.height * scale));
+    const context = canvas.getContext("2d");
+    if (!context) throw new Error("Could not process the product image.");
+    context.drawImage(bitmap, 0, 0, canvas.width, canvas.height);
+
+    const blob = await new Promise(resolve => canvas.toBlob(resolve, "image/webp", 0.82));
+    if (!blob || blob.size >= file.size) return file;
+    const baseName = file.name.replace(/\.[^.]+$/, "") || "product";
+    return new File([blob], `${baseName}.webp`, { type: blob.type });
+  } finally {
+    bitmap.close();
+  }
+}
+
 async function addCatalogItem() {
   if (!isAdminUser) return;
   const name = $("adminCatalogName").value.trim();
@@ -1554,41 +1582,74 @@ async function addCatalogItem() {
   const btn = $("addCatalogBtn");
   btn.disabled = true;
 
-  let imageUrl = "";
-  if (selectedCatalogFile) {
-    try {
-      const formData = new FormData();
-      formData.append("image", selectedCatalogFile);
-      const res = await fetch(`${API_URL}/api/upload`, {
-        method: "POST",
-        headers: { "Authorization": "Bearer " + authToken },
-        body: formData
-      });
-      if (res.ok) {
-        const uploaded = await res.json();
-        imageUrl = uploaded.url || "";
-      } else {
-        alert("Image upload failed; saving item without image.");
-      }
-    } catch {
-      alert("Image upload failed; saving item without image.");
-    }
-  }
-
-  adminCatalog.push({ name, price, image: imageUrl });
-  await fetch(`${API_URL}/api/admin/catalog`, {
-    method: "POST",
-    headers: authHeaders(),
-    body: JSON.stringify({ catalog: adminCatalog })
-  });
-
-  $("adminCatalogName").value = "";
-  $("adminCatalogPrice").value = "";
-  $("adminCatalogImage").value = "";
-  $("adminCatalogPreview").replaceChildren();
-  selectedCatalogFile = null;
-  btn.disabled = false;
+  const imageFile = selectedCatalogFile;
+  const item = { name, price, image: "" };
+  adminCatalog.push(item);
   renderAdminCatalog();
+  let savedOnServer = false;
+
+  try {
+    const response = await fetch(`${API_URL}/api/admin/catalog/item`, {
+      method: "POST",
+      headers: authHeaders(),
+      body: JSON.stringify({ item })
+    });
+    if (!response.ok) throw new Error("The server could not save this product.");
+    const result = await response.json();
+    if (!result.item?.id) throw new Error("The server returned an invalid product.");
+
+    Object.assign(item, result.item);
+    savedOnServer = true;
+    const savedItem = adminCatalog.find(product => product.id === item.id);
+    if (!savedItem) adminCatalog.push(item);
+    else Object.assign(savedItem, result.item);
+
+    $("adminCatalogName").value = "";
+    $("adminCatalogPrice").value = "";
+    $("adminCatalogImage").value = "";
+    $("adminCatalogPreview").replaceChildren();
+    selectedCatalogFile = null;
+    renderAdminCatalog();
+
+    if (imageFile) {
+      try {
+        const optimizedImage = await optimizeCatalogImage(imageFile);
+        const formData = new FormData();
+        formData.append("image", optimizedImage);
+        const uploadResponse = await fetch(`${API_URL}/api/upload`, {
+          method: "POST",
+          headers: { "Authorization": "Bearer " + authToken },
+          body: formData
+        });
+        if (!uploadResponse.ok) throw new Error("Image upload failed.");
+        const uploaded = await uploadResponse.json();
+        if (uploaded.url) {
+          const imageResponse = await fetch(`${API_URL}/api/admin/catalog/item/image`, {
+            method: "POST",
+            headers: authHeaders(),
+            body: JSON.stringify({ itemId: item.id, image: uploaded.url })
+          });
+          if (!imageResponse.ok) throw new Error("The product image could not be saved.");
+          const currentItem = adminCatalog.find(product => product.id === item.id);
+          if (currentItem) currentItem.image = uploaded.url;
+          renderAdminCatalog();
+        }
+      } catch (error) {
+        console.error("Product image upload failed", error);
+        alert("Product added, but its image could not be uploaded.");
+      }
+    }
+  } catch (error) {
+    console.error("Could not save catalog item", error);
+    if (!savedOnServer) {
+      const itemIndex = adminCatalog.indexOf(item);
+      if (itemIndex !== -1) adminCatalog.splice(itemIndex, 1);
+    }
+    alert(error.message || "Could not save product. Please try again.");
+  } finally {
+    btn.disabled = false;
+    renderAdminCatalog();
+  }
 }
 
 function renderAdminCatalog() {
@@ -1612,6 +1673,8 @@ function renderAdminCatalog() {
       img.src = item.image;
       img.alt = item.name;
       img.className = "product-thumb";
+      img.loading = "lazy";
+      img.decoding = "async";
       wrap.appendChild(img);
       card.appendChild(wrap);
     } else {
@@ -2066,6 +2129,8 @@ function renderVisitorCatalog() {
       img.src = item.image;
       img.alt = item.name;
       img.className = "product-thumb";
+      img.loading = "lazy";
+      img.decoding = "async";
       wrap.appendChild(img);
       card.appendChild(wrap);
     } else {
