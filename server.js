@@ -94,15 +94,61 @@ const dataSchema = new mongoose.Schema({
 const UserData = mongoose.model('UserData', dataSchema);
 
 const catalogClients = new Set();
+const liveClientsByEmail = new Map();
+const liveAdminClients = new Set();
+
+function writeLiveEvent(client, event, payload) {
+  if (client.destroyed || client.writableEnded) return false;
+  return client.write(`event: ${event}\ndata: ${JSON.stringify(payload)}\n\n`);
+}
+
+function registerLiveClient(email, client) {
+  const cleanEmail = String(email || '').toLowerCase().trim();
+  if (!liveClientsByEmail.has(cleanEmail)) liveClientsByEmail.set(cleanEmail, new Set());
+  liveClientsByEmail.get(cleanEmail).add(client);
+  if (isAdminEmail(cleanEmail)) liveAdminClients.add(client);
+}
+
+function removeLiveClient(email, client) {
+  const cleanEmail = String(email || '').toLowerCase().trim();
+  const keys = cleanEmail ? [cleanEmail] : [...liveClientsByEmail.keys()];
+  for (const key of keys) {
+    const clients = liveClientsByEmail.get(key);
+    clients?.delete(client);
+    if (clients?.size === 0) liveClientsByEmail.delete(key);
+  }
+  liveAdminClients.delete(client);
+}
 
 function broadcastCatalog(items) {
-  const event = `event: catalog\ndata: ${JSON.stringify({ items })}\n\n`;
   for (const client of catalogClients) {
     if (client.destroyed || client.writableEnded) {
       catalogClients.delete(client);
       continue;
     }
-    client.write(event);
+    writeLiveEvent(client, 'catalog', { items });
+  }
+}
+
+function broadcastUserData(email, data) {
+  const clients = liveClientsByEmail.get(String(email || '').toLowerCase().trim());
+  if (!clients) return;
+  for (const client of clients) {
+    if (client.destroyed || client.writableEnded) {
+      removeLiveClient(email, client);
+      continue;
+    }
+    writeLiveEvent(client, 'user-data', { data });
+  }
+}
+
+function broadcastAdminUpdate() {
+  for (const client of liveAdminClients) {
+    if (client.destroyed || client.writableEnded) {
+      removeLiveClient('', client);
+      continue;
+    }
+    writeLiveEvent(client, 'admin-update', {});
   }
 }
 
@@ -320,11 +366,15 @@ app.get('/api/catalog', requireAuth, async (req, res) => {
 
 app.get('/api/catalog/stream', requireAuth, async (req, res) => {
   let adminRecord;
+  let userRecord;
   try {
-    adminRecord = await UserData.findOne({ email: PRIMARY_ADMIN_EMAIL });
+    [adminRecord, userRecord] = await Promise.all([
+      UserData.findOne({ email: PRIMARY_ADMIN_EMAIL }),
+      UserData.findOne({ email: req.user.email }),
+    ]);
   } catch (error) {
     console.error(error);
-    return res.status(500).json({ message: 'Failed to load live catalog.' });
+    return res.status(500).json({ message: 'Failed to load live updates.' });
   }
 
   res.status(200);
@@ -334,17 +384,17 @@ app.get('/api/catalog/stream', requireAuth, async (req, res) => {
     'X-Accel-Buffering': 'no',
   });
   res.flushHeaders();
-  res.write(
-    `event: catalog\ndata: ${JSON.stringify({
-      items: adminRecord?.data?.catalog || [],
-    })}\n\n`
-  );
+  registerLiveClient(req.user.email, res);
   catalogClients.add(res);
+  writeLiveEvent(res, 'catalog', { items: adminRecord?.data?.catalog || [] });
+  writeLiveEvent(res, 'user-data', { data: userRecord?.data || {} });
+  if (isAdminEmail(req.user.email)) writeLiveEvent(res, 'admin-update', {});
 
   const heartbeat = setInterval(() => {
     if (res.destroyed || res.writableEnded) {
       clearInterval(heartbeat);
       catalogClients.delete(res);
+      removeLiveClient(req.user.email, res);
       return;
     }
     res.write(': keep-alive\n\n');
@@ -353,6 +403,7 @@ app.get('/api/catalog/stream', requireAuth, async (req, res) => {
   res.on('close', () => {
     clearInterval(heartbeat);
     catalogClients.delete(res);
+    removeLiveClient(req.user.email, res);
   });
 });
 
@@ -372,45 +423,54 @@ app.post('/api/save-data', requireAuth, async (req, res) => {
     const { data } = req.body;
     const prev = await UserData.findOne({ email: req.user.email });
     const oldData = prev?.data || {};
+    const savedData = data ?? {};
 
     await UserData.findOneAndUpdate(
       { email: req.user.email },
-      { data: data ?? {} },
+      { data: savedData },
       { upsert: true, new: true }
     );
+    broadcastUserData(req.user.email, savedData);
 
+    let adminNeedsRefresh = false;
     if (!isAdminEmail(req.user.email) && data) {
       if ((data.orders?.length || 0) > (oldData.orders?.length || 0)) {
         const latest = data.orders[data.orders.length - 1];
         const qtyLabel = latest.qty ? ` x${latest.qty}` : '';
-        await notifyAllAdmins(
+        void notifyAllAdmins(
           'New Customer Order',
           `${req.user.name} ordered: ${latest.name}${qtyLabel}`
-        );
+        ).catch((error) => console.error('Failed to notify admins about an order:', error));
+        adminNeedsRefresh = true;
       }
       if (
         (data.serviceRequests?.length || 0) >
         (oldData.serviceRequests?.length || 0)
       ) {
         const latest = data.serviceRequests[data.serviceRequests.length - 1];
-        await notifyAllAdmins(
+        void notifyAllAdmins(
           'New Service Request',
           `${req.user.name} requested: ${latest.service}`
-        );
+        ).catch((error) => console.error('Failed to notify admins about a service request:', error));
+        adminNeedsRefresh = true;
       }
       if ((data.messages?.length || 0) > (oldData.messages?.length || 0)) {
         const latest = data.messages[data.messages.length - 1];
         if (latest.from === 'user') {
-          await notifyAllAdmins(`Message from ${req.user.name}`, latest.text);
+          void notifyAllAdmins(`Message from ${req.user.name}`, latest.text)
+            .catch((error) => console.error('Failed to notify admins about a message:', error));
+          adminNeedsRefresh = true;
         }
       }
       if (data.sosTriggeredAt && data.sosTriggeredAt !== oldData.sosTriggeredAt) {
-        await notifyAllAdmins(
+        void notifyAllAdmins(
           'SOLOCARE SOS ALERT',
           `${req.user.name} triggered an emergency alert!`
-        );
+        ).catch((error) => console.error('Failed to notify admins about an SOS alert:', error));
+        adminNeedsRefresh = true;
       }
     }
+    if (adminNeedsRefresh) broadcastAdminUpdate();
 
     return res.status(200).json({ message: 'Data saved successfully' });
   } catch (error) {
@@ -699,31 +759,24 @@ app.post('/api/admin/update-customer', requireAdmin, async (req, res) => {
     const email = String(customerEmail || '').toLowerCase().trim();
     const record = await UserData.findOne({ email });
     const current = record?.data || {};
+    let orderChanged = false;
+    let serviceChanged = false;
+    let newAdminMessage = null;
 
     if (orders !== undefined) {
       current.orders = orders;
-      await sendRealPush(
-        email,
-        'SOLOCARE Order Update',
-        'Your order status was updated by Admin.'
-      );
+      orderChanged = true;
     }
     if (serviceRequests !== undefined) {
       current.serviceRequests = serviceRequests;
-      await sendRealPush(
-        email,
-        'SOLOCARE Service Update',
-        'Your service request status was updated by Admin.'
-      );
+      serviceChanged = true;
     }
     if (messages !== undefined) {
       const oldLen = current.messages?.length || 0;
       current.messages = messages;
       if (messages.length > oldLen) {
         const latest = messages[messages.length - 1];
-        if (latest.from === 'admin') {
-          await sendRealPush(email, 'New Message from Admin', latest.text);
-        }
+        if (latest.from === 'admin') newAdminMessage = latest.text;
       }
     }
 
@@ -732,6 +785,26 @@ app.post('/api/admin/update-customer', requireAdmin, async (req, res) => {
       { data: current },
       { upsert: true, new: true }
     );
+    broadcastUserData(email, current);
+    broadcastAdminUpdate();
+    if (orderChanged) {
+      void sendRealPush(
+        email,
+        'SOLOCARE Order Update',
+        'Your order status was updated by Admin.'
+      ).catch((error) => console.error('Failed to send order update notification:', error));
+    }
+    if (serviceChanged) {
+      void sendRealPush(
+        email,
+        'SOLOCARE Service Update',
+        'Your service request status was updated by Admin.'
+      ).catch((error) => console.error('Failed to send service update notification:', error));
+    }
+    if (newAdminMessage) {
+      void sendRealPush(email, 'New Message from Admin', newAdminMessage)
+        .catch((error) => console.error('Failed to send message notification:', error));
+    }
     return res.status(200).json({ message: 'Customer updated' });
   } catch (error) {
     console.error(error);

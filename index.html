@@ -852,6 +852,7 @@ let currentData = {};
 let adminCustomers = [];
 let adminCatalog = [];
 let adminAnnouncements = [];
+let catalogStreamVersion = 0;
 let selectedCatalogFile = null;
 let gpsWatchId = null;
 let bestAccuracy = Infinity;
@@ -961,10 +962,12 @@ async function fetchUserData() {
 }
 
 async function fetchSharedCatalog() {
+  const requestVersion = catalogStreamVersion;
   try {
     const res = await fetch(`${API_URL}/api/catalog`, { headers: authHeaders() });
     if (res.ok) {
       const payload = await res.json();
+      if (requestVersion !== catalogStreamVersion) return;
       adminCatalog = payload.items || [];
       adminAnnouncements = payload.announcements || [];
     }
@@ -1021,13 +1024,25 @@ async function startCatalogStream() {
           if (!dataLine) continue;
 
           try {
+            const eventLine = block.split(/\r?\n/).find(line => line.startsWith("event:"));
+            const eventName = eventLine ? eventLine.slice(6).trim() : "message";
             const payload = JSON.parse(dataLine.slice(5).trim());
-            if (!Array.isArray(payload.items)) continue;
-            if (JSON.stringify(payload.items) === JSON.stringify(adminCatalog)) continue;
 
-            adminCatalog = payload.items;
-            if (isAdminUser) renderAdminCatalog();
-            else renderVisitorCatalog();
+            if (eventName === "catalog" && Array.isArray(payload.items)) {
+              catalogStreamVersion++;
+              if (JSON.stringify(payload.items) === JSON.stringify(adminCatalog)) continue;
+              adminCatalog = payload.items;
+              if (isAdminUser) renderAdminCatalog();
+              else renderVisitorCatalog();
+            } else if (eventName === "user-data" && payload.data && !isAdminUser) {
+              currentData = payload.data;
+              renderChat();
+              renderOrders();
+              renderServices();
+              updateCustomerStats();
+            } else if (eventName === "admin-update" && isAdminUser) {
+              void loadAdminOverview();
+            }
           } catch (error) {
             console.error("Failed to parse live catalog update", error);
           }
@@ -1272,6 +1287,9 @@ function initVoicePeer() {
     }
   });
 
+  voicePeer.on("open", () => {
+    $("voiceCallStatus").textContent = "Calling service connected.";
+  });
   voicePeer.on("call", call => {
     incomingMediaCall = call;
     $("voiceCallBar").classList.remove("hidden");
@@ -1286,6 +1304,53 @@ function initVoicePeer() {
       ? "The other person is offline or not signed in."
       : "Call connection failed. Check both devices' internet connections and try again.";
   });
+}
+
+function waitForVoicePeerOpen() {
+  if (!voicePeer || voicePeer.destroyed) initVoicePeer();
+  const peer = voicePeer;
+  if (!peer) return Promise.reject(new Error("Calling service is not available."));
+  if (peer.open) return Promise.resolve(peer);
+
+  $("voiceCallStatus").textContent = "Connecting to calling service...";
+  return new Promise((resolve, reject) => {
+    const cleanup = () => {
+      clearTimeout(timeout);
+      if (typeof peer.off === "function") {
+        peer.off("open", onOpen);
+        peer.off("error", onError);
+      }
+    };
+    const onOpen = () => {
+      cleanup();
+      resolve(peer);
+    };
+    const onError = error => {
+      cleanup();
+      reject(error);
+    };
+    const timeout = setTimeout(() => {
+      cleanup();
+      reject(new Error("Calling service did not connect."));
+    }, 10000);
+    peer.on("open", onOpen);
+    peer.on("error", onError);
+    if (peer.open) onOpen();
+  });
+}
+
+function voiceCallErrorMessage(error) {
+  if (error.name === "NotAllowedError") return "Allow microphone access in your browser to make a call.";
+  if (error.name === "NotFoundError") return "No microphone was found on this device.";
+  if (error.name === "NotReadableError") return "Your microphone is busy in another app.";
+  if (error.type === "peer-unavailable") return "The other person is offline or not signed in.";
+  if (error.type === "network" || error.type === "socket-error" || error.type === "server-error") {
+    return "Could not connect to the calling service. Check the internet and try again.";
+  }
+  if (error.type === "webrtc") {
+    return "These networks could not establish a direct audio connection. Try another network.";
+  }
+  return error.message || "Call could not start. Check microphone and internet access.";
 }
 
 function attachCallStream(call, label) {
@@ -1309,18 +1374,17 @@ function attachCallStream(call, label) {
 }
 
 async function startVoiceCall(targetPeerId, label) {
-  if (!voicePeer || voicePeer.destroyed) initVoicePeer();
-  if (!voicePeer) {
-    alert("Voice calling is not available. Please reload and try again.");
-    return;
-  }
   try {
+    if (!voicePeer || voicePeer.destroyed) initVoicePeer();
+    if (!voicePeer) throw new Error("Voice calling is not available in this browser.");
     localMicStream = await navigator.mediaDevices.getUserMedia({ audio: true, video: false });
     $("voiceCallBar").classList.remove("hidden");
     $("voiceAnswerBtn").classList.add("hidden");
     $("voiceCallTitle").textContent = `Calling ${label}...`;
-    $("voiceCallStatus").textContent = "Waiting for them to answer on their PC/phone...";
-    const call = voicePeer.call(targetPeerId, localMicStream);
+    const peer = await waitForVoicePeerOpen();
+    $("voiceCallStatus").textContent = "Waiting for them to answer on their phone or computer...";
+    const call = peer.call(targetPeerId, localMicStream);
+    if (!call) throw new Error("The calling service could not start the call.");
     attachCallStream(call, label);
   } catch (error) {
     console.error("Unable to start voice call", error);
@@ -1328,9 +1392,11 @@ async function startVoiceCall(targetPeerId, label) {
       localMicStream.getTracks().forEach(track => track.stop());
       localMicStream = null;
     }
-    alert(error.name === "NotAllowedError"
-      ? "Please allow microphone permission to make a call."
-      : "Could not start the call. Check your microphone and internet connection.");
+    const message = voiceCallErrorMessage(error);
+    $("voiceCallBar").classList.remove("hidden");
+    $("voiceCallTitle").textContent = "Call not connected";
+    $("voiceCallStatus").textContent = message;
+    alert(message);
   }
 }
 
@@ -1426,6 +1492,7 @@ function showPage(id,button){
 
 async function loadAdminOverview() {
   if (!isAdminUser) return;
+  const catalogVersion = catalogStreamVersion;
   try {
     const res = await fetch(`${API_URL}/api/admin/overview`, {
       headers: authHeaders()
@@ -1433,7 +1500,7 @@ async function loadAdminOverview() {
     if (!res.ok) return;
     const payload = await res.json();
     adminCustomers = payload.customers || [];
-    adminCatalog = payload.catalog || [];
+    if (catalogVersion === catalogStreamVersion) adminCatalog = payload.catalog || [];
     adminAnnouncements = payload.announcements || [];
     renderAdminAll();
   } catch {
