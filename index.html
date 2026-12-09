@@ -161,6 +161,10 @@ h1, h2, h3, .logo-text { font-family: 'Manrope', sans-serif; }
   box-shadow: var(--shadow-sm); display: flex; align-items: center; gap: 8px;
 }
 .topbar button:hover { background: var(--bg-color); transform: translateY(-1px); }
+.topbar-actions { display: flex; align-items: center; gap: 8px; flex-shrink: 0; }
+.topbar-actions button { margin: 0; white-space: nowrap; }
+.topbar #signOutBtn { color: #DC2626; background: #FEF2F2; border-color: #FECACA; }
+.topbar #signOutBtn:hover { background: #FEE2E2; }
 
 .page { display: none; animation: fadeIn 0.4s cubic-bezier(0.16, 1, 0.3, 1); }
 .page.active { display: block; }
@@ -474,7 +478,11 @@ footer { text-align: center; color: var(--text-muted); font-size: 13px; padding:
   .welcome h1 { font-size: 28px; }
   .sos { flex-direction: column; text-align: center; gap: 16px; }
   .cards { grid-template-columns: 1fr; }
-  .topbar { flex-direction: column; align-items: flex-start; gap: 12px; }
+  .topbar { flex-direction: row; align-items: flex-start; gap: 8px; }
+  .topbar > div:first-child { min-width: 0; }
+  .topbar h2 { font-size: 22px; letter-spacing: -0.5px; overflow-wrap: anywhere; }
+  .topbar-actions { gap: 6px; }
+  .topbar-actions button { padding: 8px 10px; font-size: 12px; }
   .order-card { flex-direction: column; align-items: stretch; }
 }
 </style>
@@ -650,7 +658,10 @@ footer { text-align: center; color: var(--text-muted); font-size: 13px; padding:
  <main class="main">
   <header class="topbar">
    <div><h2 id="pageTitle">Your Dashboard</h2><p id="dateText"></p></div>
-   <button onclick="showPage('more')">Settings</button>
+   <div class="topbar-actions">
+    <button onclick="showPage('more')">Settings</button>
+    <button id="signOutBtn" onclick="logout()">SIGN OUT</button>
+   </div>
   </header>
 
   <div id="voiceCallBar" class="sos hidden" style="background:var(--primary-light);border-color:#C7D2FE;">
@@ -824,10 +835,6 @@ footer { text-align: center; color: var(--text-muted); font-size: 13px; padding:
     <button class="action" id="pushEnableBtn" onclick="enableRealPush()">🔔 ENABLE NOTIFICATIONS</button>
     <div class="result" id="pushStatus">Real push notifications not enabled yet.</div>
    </div>
-   <div class="panel">
-    <h3>Account</h3>
-    <button class="action danger" onclick="logout()">SIGN OUT</button>
-   </div>
   </section>
 
   <footer>SOLOCARE © 2026 · Your companion for independent living.</footer>
@@ -890,28 +897,32 @@ async function enableRealPush() {
     $("pushStatus").textContent = "Push notifications are not supported in this browser.";
     return;
   }
-  const permission = await Notification.requestPermission();
-  if (permission !== "granted") {
-    $("pushStatus").textContent = "Notification permission denied.";
-    return;
-  }
   try {
+    const permission = await Notification.requestPermission();
+    if (permission !== "granted") {
+      $("pushStatus").textContent = "Notification permission denied.";
+      return;
+    }
     const reg = swRegistration || await navigator.serviceWorker.ready;
     const keyRes = await fetch(`${API_URL}/api/vapid-public-key`);
+    if (!keyRes.ok) throw new Error("Could not load push notification settings.");
     const { publicKey } = await keyRes.json();
+    if (!publicKey) throw new Error("Push notifications are not configured.");
     const existingSub = await reg.pushManager.getSubscription();
     const subscription = existingSub || await reg.pushManager.subscribe({
       userVisibleOnly: true,
       applicationServerKey: urlBase64ToUint8Array(publicKey)
     });
-    await fetch(`${API_URL}/api/push-subscribe`, {
+    const response = await fetch(`${API_URL}/api/push-subscribe`, {
       method: "POST",
       headers: authHeaders(),
       body: JSON.stringify({ subscription })
     });
+    if (!response.ok) throw new Error("The server could not save this device's push subscription.");
     $("pushStatus").textContent = "Real background push notifications are active.";
-  } catch {
-    $("pushStatus").textContent = "Failed to activate push subscription.";
+  } catch (error) {
+    console.error("Failed to activate push notifications", error);
+    $("pushStatus").textContent = error.message || "Failed to activate push subscription.";
   }
 }
 
@@ -1252,7 +1263,14 @@ function initVoicePeer() {
   if (!window.Peer || !currentEmail) return;
   if (voicePeer && !voicePeer.destroyed) return;
   const myPeerId = isAdminUser ? "solocare_admin_desk" : emailToPeerId(currentEmail);
-  voicePeer = new Peer(myPeerId);
+  voicePeer = new Peer(myPeerId, {
+    config: {
+      iceServers: [
+        { urls: "stun:stun.l.google.com:19302" },
+        { urls: "stun:stun1.l.google.com:19302" }
+      ]
+    }
+  });
 
   voicePeer.on("call", call => {
     incomingMediaCall = call;
@@ -1261,24 +1279,41 @@ function initVoicePeer() {
     $("voiceCallTitle").textContent = "Incoming Browser Voice Call";
     $("voiceCallStatus").textContent = "Click Answer and allow microphone access.";
   });
+  voicePeer.on("error", error => {
+    console.error("Voice call connection error", error);
+    $("voiceCallBar").classList.remove("hidden");
+    $("voiceCallStatus").textContent = error.type === "peer-unavailable"
+      ? "The other person is offline or not signed in."
+      : "Call connection failed. Check both devices' internet connections and try again.";
+  });
 }
 
 function attachCallStream(call, label) {
   activeMediaCall = call;
   $("voiceCallBar").classList.remove("hidden");
   $("voiceAnswerBtn").classList.add("hidden");
-  $("voiceCallTitle").textContent = `Connected: ${label}`;
-  $("voiceCallStatus").textContent = "Live PC-to-PC audio active.";
+  $("voiceCallTitle").textContent = `Calling ${label}...`;
+  $("voiceCallStatus").textContent = "Connecting voice audio...";
 
   call.on("stream", remoteStream => {
     $("remoteVoiceAudio").srcObject = remoteStream;
+    $("voiceCallTitle").textContent = `Connected: ${label}`;
+    $("voiceCallStatus").textContent = "Live voice call connected.";
   });
   call.on("close", endVoiceCall);
-  call.on("error", endVoiceCall);
+  call.on("error", error => {
+    console.error("Voice call media error", error);
+    $("voiceCallStatus").textContent = "Call connection failed. Please try again.";
+    endVoiceCall();
+  });
 }
 
 async function startVoiceCall(targetPeerId, label) {
   if (!voicePeer || voicePeer.destroyed) initVoicePeer();
+  if (!voicePeer) {
+    alert("Voice calling is not available. Please reload and try again.");
+    return;
+  }
   try {
     localMicStream = await navigator.mediaDevices.getUserMedia({ audio: true, video: false });
     $("voiceCallBar").classList.remove("hidden");
@@ -1287,8 +1322,15 @@ async function startVoiceCall(targetPeerId, label) {
     $("voiceCallStatus").textContent = "Waiting for them to answer on their PC/phone...";
     const call = voicePeer.call(targetPeerId, localMicStream);
     attachCallStream(call, label);
-  } catch {
-    alert("Please allow microphone permission in your browser to make a PC call.");
+  } catch (error) {
+    console.error("Unable to start voice call", error);
+    if (localMicStream) {
+      localMicStream.getTracks().forEach(track => track.stop());
+      localMicStream = null;
+    }
+    alert(error.name === "NotAllowedError"
+      ? "Please allow microphone permission to make a call."
+      : "Could not start the call. Check your microphone and internet connection.");
   }
 }
 
@@ -1916,15 +1958,16 @@ function startLiveGps() {
   bestAccuracy = Infinity;
   $("gpsStartBtn").textContent = "🛰 LOCKING GPS...";
   $("gpsStopBtn").classList.remove("hidden");
-  box.textContent = "Requesting location permission...";
+  box.textContent = "Waiting for a precise GPS location...";
 
   gpsWatchId = navigator.geolocation.watchPosition(pos => {
     const lat = pos.coords.latitude;
     const lon = pos.coords.longitude;
-    const acc = Math.round(pos.coords.accuracy || 0);
+    const measuredAccuracy = pos.coords.accuracy;
+    const acc = Math.round(measuredAccuracy || 0);
 
-    if (acc <= bestAccuracy || Date.now() - lastSavedGpsTs > 15000) {
-      if (acc < bestAccuracy) bestAccuracy = acc;
+    if (measuredAccuracy <= bestAccuracy || Date.now() - lastSavedGpsTs > 15000) {
+      if (measuredAccuracy < bestAccuracy) bestAccuracy = measuredAccuracy;
       const d = getData();
       d.lastLocation = { lat, lon, accuracy: acc, updatedAt: new Date().toISOString() };
       if (Date.now() - lastSavedGpsTs > 4000) {
@@ -1943,7 +1986,7 @@ function startLiveGps() {
   }, {
     enableHighAccuracy: true,
     maximumAge: 0,
-    timeout: 20000
+    timeout: 60000
   });
 }
 

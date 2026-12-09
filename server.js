@@ -122,8 +122,19 @@ async function sendRealPush(targetEmail, title, body) {
         { email: String(targetEmail).toLowerCase().trim() },
         { pushSubscription: null }
       );
+      return;
     }
+    console.error('Push notification failed:', err);
   }
+}
+
+async function notifyAllCustomers(title, body) {
+  const users = await User.find({}, { email: 1 });
+  await Promise.all(
+    users
+      .filter((user) => !isAdminEmail(user.email))
+      .map((user) => sendRealPush(user.email, title, body))
+  );
 }
 
 async function notifyAllAdmins(title, body) {
@@ -510,15 +521,47 @@ app.get('/api/admin/overview', requireAdmin, async (req, res) => {
 app.post('/api/admin/catalog', requireAdmin, async (req, res) => {
   try {
     const { catalog } = req.body;
+    if (
+      !Array.isArray(catalog) ||
+      catalog.some((item) => !item || typeof item !== 'object' || typeof item.name !== 'string')
+    ) {
+      return res.status(400).json({ message: 'Catalog must be an array of named items.' });
+    }
+
     const record = await UserData.findOne({ email: PRIMARY_ADMIN_EMAIL });
     const current = record?.data || {};
-    current.catalog = catalog || [];
+    const previousCatalog = Array.isArray(current.catalog) ? current.catalog : [];
+    const availableItems = new Map();
+    for (const item of previousCatalog) {
+      if (!item || typeof item !== 'object') continue;
+      const key = JSON.stringify([item.name, Number(item.price || 0), item.image || '']);
+      availableItems.set(key, (availableItems.get(key) || 0) + 1);
+    }
+
+    const addedItems = [];
+    for (const item of catalog) {
+      const key = JSON.stringify([item.name, Number(item.price || 0), item.image || '']);
+      const count = availableItems.get(key) || 0;
+      if (count > 0) {
+        availableItems.set(key, count - 1);
+      } else {
+        addedItems.push(item);
+      }
+    }
+
+    current.catalog = catalog;
     await UserData.findOneAndUpdate(
       { email: PRIMARY_ADMIN_EMAIL },
       { data: current },
       { upsert: true, new: true }
     );
     broadcastCatalog(current.catalog);
+    for (const item of addedItems) {
+      void notifyAllCustomers(
+        'New product available',
+        `${item.name || 'A new item'} was added to the SOLOCARE catalog.`
+      ).catch((error) => console.error('Failed to notify customers about a new product:', error));
+    }
     return res.status(200).json({ message: 'Catalog updated' });
   } catch (error) {
     console.error(error);
