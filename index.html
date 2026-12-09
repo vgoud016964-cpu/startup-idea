@@ -856,6 +856,7 @@ let adminMap = null;
 let adminMarkers = [];
 let swRegistration = null;
 let autoSyncTimer = null;
+let catalogStreamController = null;
 let voicePeer = null;
 let activeMediaCall = null;
 let incomingMediaCall = null;
@@ -958,6 +959,77 @@ async function fetchSharedCatalog() {
     }
   } catch {
     console.error("Failed to fetch catalog");
+  }
+}
+
+function stopCatalogStream() {
+  if (catalogStreamController) {
+    catalogStreamController.abort();
+    catalogStreamController = null;
+  }
+}
+
+async function startCatalogStream() {
+  stopCatalogStream();
+  if (!authToken) return;
+
+  const controller = new AbortController();
+  catalogStreamController = controller;
+
+  while (authToken && !controller.signal.aborted) {
+    try {
+      const response = await fetch(`${API_URL}/api/catalog/stream`, {
+        headers: {
+          "Authorization": "Bearer " + authToken,
+          "Accept": "text/event-stream"
+        },
+        cache: "no-store",
+        signal: controller.signal
+      });
+      if (response.status === 401) {
+        logout();
+        return;
+      }
+      if (!response.ok || !response.body) {
+        throw new Error(`Catalog stream failed (${response.status}).`);
+      }
+
+      const reader = response.body.getReader();
+      const decoder = new TextDecoder();
+      let buffer = "";
+
+      while (!controller.signal.aborted) {
+        const { value, done } = await reader.read();
+        if (done) break;
+        buffer += decoder.decode(value, { stream: true });
+        const blocks = buffer.split(/\r?\n\r?\n/);
+        buffer = blocks.pop() || "";
+
+        for (const block of blocks) {
+          const dataLine = block.split(/\r?\n/).find(line => line.startsWith("data:"));
+          if (!dataLine) continue;
+
+          try {
+            const payload = JSON.parse(dataLine.slice(5).trim());
+            if (!Array.isArray(payload.items)) continue;
+            if (JSON.stringify(payload.items) === JSON.stringify(adminCatalog)) continue;
+
+            adminCatalog = payload.items;
+            if (isAdminUser) renderAdminCatalog();
+            else renderVisitorCatalog();
+          } catch (error) {
+            console.error("Failed to parse live catalog update", error);
+          }
+        }
+      }
+    } catch (error) {
+      if (controller.signal.aborted) return;
+      console.error("Catalog live updates disconnected", error);
+    }
+
+    if (!controller.signal.aborted) {
+      await new Promise(resolve => setTimeout(resolve, 1500));
+    }
   }
 }
 
@@ -1133,6 +1205,7 @@ async function openDashboard(name){
    updateCustomerStats();
    showPage("home");
  }
+ startCatalogStream();
  startAutoSync();
  initVoicePeer();
  window.scrollTo(0,0);
@@ -1261,6 +1334,7 @@ function endVoiceCall() {
 function logout(){
  stopLiveGps();
  stopAutoSync();
+ stopCatalogStream();
  endVoiceCall();
  if (voicePeer) { voicePeer.destroy(); voicePeer = null; }
  currentEmail=""; authToken=""; isAdminUser=false; currentData={}; adminCustomers=[]; adminCatalog=[]; adminAnnouncements=[];

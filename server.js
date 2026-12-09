@@ -93,6 +93,19 @@ const dataSchema = new mongoose.Schema({
 });
 const UserData = mongoose.model('UserData', dataSchema);
 
+const catalogClients = new Set();
+
+function broadcastCatalog(items) {
+  const event = `event: catalog\ndata: ${JSON.stringify({ items })}\n\n`;
+  for (const client of catalogClients) {
+    if (client.destroyed || client.writableEnded) {
+      catalogClients.delete(client);
+      continue;
+    }
+    client.write(event);
+  }
+}
+
 async function sendRealPush(targetEmail, title, body) {
   try {
     const cleanEmail = String(targetEmail || '').toLowerCase().trim();
@@ -294,6 +307,44 @@ app.get('/api/catalog', requireAuth, async (req, res) => {
   }
 });
 
+app.get('/api/catalog/stream', requireAuth, async (req, res) => {
+  let adminRecord;
+  try {
+    adminRecord = await UserData.findOne({ email: PRIMARY_ADMIN_EMAIL });
+  } catch (error) {
+    console.error(error);
+    return res.status(500).json({ message: 'Failed to load live catalog.' });
+  }
+
+  res.status(200);
+  res.set({
+    'Content-Type': 'text/event-stream',
+    'Cache-Control': 'no-cache, no-transform',
+    'X-Accel-Buffering': 'no',
+  });
+  res.flushHeaders();
+  res.write(
+    `event: catalog\ndata: ${JSON.stringify({
+      items: adminRecord?.data?.catalog || [],
+    })}\n\n`
+  );
+  catalogClients.add(res);
+
+  const heartbeat = setInterval(() => {
+    if (res.destroyed || res.writableEnded) {
+      clearInterval(heartbeat);
+      catalogClients.delete(res);
+      return;
+    }
+    res.write(': keep-alive\n\n');
+  }, 25000);
+
+  res.on('close', () => {
+    clearInterval(heartbeat);
+    catalogClients.delete(res);
+  });
+});
+
 app.post('/api/get-data', requireAuth, async (req, res) => {
   try {
     const userData = await UserData.findOne({ email: req.user.email });
@@ -467,6 +518,7 @@ app.post('/api/admin/catalog', requireAdmin, async (req, res) => {
       { data: current },
       { upsert: true, new: true }
     );
+    broadcastCatalog(current.catalog);
     return res.status(200).json({ message: 'Catalog updated' });
   } catch (error) {
     console.error(error);
