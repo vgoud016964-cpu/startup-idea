@@ -6,6 +6,7 @@ import jwt from 'jsonwebtoken';
 import multer from 'multer';
 import ImageKit, { toFile } from '@imagekit/nodejs';
 import webpush from 'web-push';
+import { timingSafeEqual } from 'node:crypto';
 
 const app = express();
 
@@ -21,8 +22,42 @@ const ADMIN_EMAILS = new Set(
 
 const PRIMARY_ADMIN_EMAIL = [...ADMIN_EMAILS][0] || 'vgoud016964@gmail.com';
 
+const hasAdminPasswordConfig = Boolean(process.env.ADMIN_PASSWORDS_JSON?.trim());
+const ADMIN_PASSWORDS = new Map();
+if (hasAdminPasswordConfig) {
+  let configuredPasswords;
+  try {
+    configuredPasswords = JSON.parse(process.env.ADMIN_PASSWORDS_JSON);
+  } catch {
+    throw new Error('ADMIN_PASSWORDS_JSON must contain a valid JSON object.');
+  }
+  if (
+    !configuredPasswords ||
+    typeof configuredPasswords !== 'object' ||
+    Array.isArray(configuredPasswords)
+  ) {
+    throw new Error('ADMIN_PASSWORDS_JSON must contain an email-to-password JSON object.');
+  }
+
+  for (const [email, password] of Object.entries(configuredPasswords)) {
+    const cleanEmail = email.trim().toLowerCase();
+    if (!ADMIN_EMAILS.has(cleanEmail) || typeof password !== 'string' || password.length < 12) {
+      throw new Error('ADMIN_PASSWORDS_JSON must use allowed admin emails and passwords of at least 12 characters.');
+    }
+    ADMIN_PASSWORDS.set(cleanEmail, password);
+  }
+}
+
 function isAdminEmail(email) {
   return Boolean(email && ADMIN_EMAILS.has(String(email).trim().toLowerCase()));
+}
+
+function matchesAdminPassword(provided, expected) {
+  if (typeof provided !== 'string' || typeof expected !== 'string') return false;
+  const providedBuffer = Buffer.from(provided);
+  const expectedBuffer = Buffer.from(expected);
+  return providedBuffer.length === expectedBuffer.length &&
+    timingSafeEqual(providedBuffer, expectedBuffer);
 }
 
 const allowedOrigins = [
@@ -259,6 +294,11 @@ app.post('/api/register', async (req, res) => {
         .status(400)
         .json({ message: 'Password must be at least 6 characters.' });
     }
+    if (isAdminEmail(email)) {
+      return res.status(403).json({
+        message: 'Admin accounts cannot be created here. Sign in with your admin credentials.',
+      });
+    }
 
     const existingUser = await User.findOne({ email });
     if (existingUser) {
@@ -272,13 +312,12 @@ app.post('/api/register', async (req, res) => {
       data: { orders: [], serviceRequests: [], messages: [] },
     }).save();
 
-    const isAdmin = isAdminEmail(email);
-    const token = jwt.sign({ email, name, isAdmin }, process.env.JWT_SECRET, {
+    const token = jwt.sign({ email, name, isAdmin: false }, process.env.JWT_SECRET, {
       expiresIn: '7d',
     });
     return res
       .status(201)
-      .json({ message: 'Account created', name, isAdmin, token });
+      .json({ message: 'Account created', name, isAdmin: false, token });
   } catch (error) {
     console.error(error);
     return res.status(500).json({ message: 'Server error during registration.' });
@@ -294,6 +333,23 @@ app.post('/api/login', async (req, res) => {
       return res
         .status(400)
         .json({ message: 'Email and password are required.' });
+    }
+
+    if (isAdminEmail(email) && hasAdminPasswordConfig) {
+      const expectedPassword = ADMIN_PASSWORDS.get(email);
+      if (!matchesAdminPassword(password, expectedPassword)) {
+        return res.status(400).json({ message: 'Incorrect email or password.' });
+      }
+
+      const name = email.split('@')[0];
+      const token = jwt.sign(
+        { email, name, isAdmin: true },
+        process.env.JWT_SECRET,
+        { expiresIn: '7d' }
+      );
+      return res
+        .status(200)
+        .json({ message: 'Login successful', name, isAdmin: true, token });
     }
 
     const user = await User.findOne({ email });
@@ -330,6 +386,11 @@ app.post('/api/reset-password', async (req, res) => {
       return res
         .status(400)
         .json({ message: 'Email and new password are required.' });
+    }
+    if (isAdminEmail(email)) {
+      return res.status(403).json({
+        message: 'Admin passwords are managed in the Render environment settings.',
+      });
     }
     if (newPassword.length < 6) {
       return res
