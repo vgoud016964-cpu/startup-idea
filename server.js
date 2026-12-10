@@ -417,7 +417,6 @@ app.get('/api/catalog', requireAuth, async (req, res) => {
     const adminRecord = await UserData.findOne({ email: PRIMARY_ADMIN_EMAIL });
     return res.status(200).json({
       items: adminRecord?.data?.catalog || [],
-      announcements: adminRecord?.data?.announcements || [],
     });
   } catch (error) {
     console.error(error);
@@ -688,7 +687,6 @@ app.get('/api/admin/overview', requireAdmin, async (req, res) => {
     return res.status(200).json({
       customers,
       catalog: adminData.catalog || [],
-      announcements: adminData.announcements || [],
     });
   } catch (error) {
     console.error(error);
@@ -798,76 +796,6 @@ app.post('/api/admin/catalog', requireAdmin, async (req, res) => {
   } catch (error) {
     console.error(error);
     return res.status(500).json({ message: 'Failed to update catalog.' });
-  }
-});
-
-app.post('/api/admin/broadcast', requireAdmin, async (req, res) => {
-  try {
-    const title = String(req.body.title || 'SOLOCARE Announcement').trim();
-    const message = String(req.body.message || '').trim();
-    if (!message) {
-      return res.status(400).json({ message: 'Broadcast message is required.' });
-    }
-
-    const record = await UserData.findOne({ email: PRIMARY_ADMIN_EMAIL });
-    const current = record?.data || {};
-    current.announcements = current.announcements || [];
-    current.announcements.unshift({
-      title,
-      message,
-      createdAt: new Date().toLocaleString('en-IN'),
-    });
-    current.announcements = current.announcements.slice(0, 10);
-
-    await UserData.findOneAndUpdate(
-      { email: PRIMARY_ADMIN_EMAIL },
-      { data: current },
-      { upsert: true, new: true }
-    );
-
-    const users = await User.find({}, { email: 1 });
-    for (const u of users) {
-      if (!isAdminEmail(u.email)) {
-        await sendRealPush(u.email, title, message);
-      }
-    }
-
-    return res.status(200).json({
-      message: 'Broadcast sent',
-      announcements: current.announcements,
-    });
-  } catch (error) {
-    console.error(error);
-    return res.status(500).json({ message: 'Failed to send broadcast.' });
-  }
-});
-
-app.post('/api/admin/delete-broadcast', requireAdmin, async (req, res) => {
-  try {
-    const index = Number(req.body.index);
-    const record = await UserData.findOne({ email: PRIMARY_ADMIN_EMAIL });
-    const current = record?.data || {};
-    const announcements = Array.isArray(current.announcements)
-      ? current.announcements
-      : [];
-
-    if (!Number.isInteger(index) || index < 0 || index >= announcements.length) {
-      return res.status(400).json({ message: 'Invalid announcement index.' });
-    }
-
-    announcements.splice(index, 1);
-    current.announcements = announcements;
-
-    await UserData.findOneAndUpdate(
-      { email: PRIMARY_ADMIN_EMAIL },
-      { data: current },
-      { upsert: true, new: true }
-    );
-
-    return res.status(200).json({ message: 'Announcement deleted', announcements });
-  } catch (error) {
-    console.error(error);
-    return res.status(500).json({ message: 'Failed to delete announcement.' });
   }
 });
 

@@ -185,14 +185,6 @@ h1, h2, h3, .logo-text { font-family: 'Manrope', sans-serif; }
 .welcome h1 { font-size: 36px; margin: 12px 0; font-weight: 800; color: var(--text-main); letter-spacing: -1px; }
 .welcome p { color: var(--text-muted); line-height: 1.6; font-size: 16px; font-weight: 500; }
 
-.broadcast-banner {
-  background: var(--primary-light); border: 1px solid #C7D2FE; border-radius: var(--radius-md);
-  padding: 18px 24px; margin-bottom: 24px;
-}
-.broadcast-banner small { color: var(--primary); font-weight: 800; font-size: 11px; letter-spacing: 1px; text-transform: uppercase; }
-.broadcast-banner h3 { font-size: 17px; margin: 4px 0; color: var(--text-main); }
-.broadcast-banner p { font-size: 14px; color: var(--text-muted); margin: 0; }
-
 .sos {
   background: var(--secondary-light); border: 1px solid #FECDD3; border-radius: var(--radius-md);
   padding: 20px 24px; display: flex; justify-content: space-between; align-items: center; margin-bottom: 32px; gap: 16px;
@@ -687,13 +679,6 @@ footer { text-align: center; color: var(--text-muted); font-size: 13px; padding:
     <div class="stat"><small>Messages</small><h2 id="admStatMessages">0</h2></div>
    </div>
    <div class="panel">
-    <h3>Broadcast Announcement</h3>
-    <div class="field"><label>Title</label><input id="broadcastTitle" placeholder="Service notice, delivery timing, offer..."></div>
-    <div class="field"><label>Message to all customers</label><textarea id="broadcastMessage" rows="2" placeholder="Write announcement for all SOLOCARE members..."></textarea></div>
-    <button class="action" id="broadcastBtn" onclick="sendAdminBroadcast()">📢 SEND BROADCAST</button>
-    <div id="adminBroadcastList" style="margin-top:16px;"></div>
-   </div>
-   <div class="panel">
     <h3>Customers</h3>
     <div id="adminCustomersList"></div>
    </div>
@@ -751,11 +736,6 @@ footer { text-align: center; color: var(--text-muted); font-size: 13px; padding:
   <section class="page" id="home">
    <div class="welcome">
     <div><small>YOUR PERSONAL SPACE</small><h1>Good to see you, <span id="welcomeName">Friend</span>!</h1><p>Orders, services, location, and support in one place.</p></div>
-   </div>
-   <div id="customerBroadcastBanner" class="broadcast-banner hidden">
-    <small id="custBroadcastTime">ANNOUNCEMENT</small>
-    <h3 id="custBroadcastTitle"></h3>
-    <p id="custBroadcastBody"></p>
    </div>
    <div class="sos">
     <div><h3>Need urgent assistance?</h3><p>Contact your trusted emergency person immediately.</p></div>
@@ -848,14 +828,13 @@ footer { text-align: center; color: var(--text-muted); font-size: 13px; padding:
 "use strict";
 
 const $ = id => document.getElementById(id);
-const APP_BUILD_VERSION = "14";
+const APP_BUILD_VERSION = "15";
 let currentEmail = "";
 let authToken = "";
 let isAdminUser = false;
 let currentData = {};
 let adminCustomers = [];
 let adminCatalog = [];
-let adminAnnouncements = [];
 let catalogStreamVersion = 0;
 let selectedCatalogFile = null;
 let gpsWatchId = null;
@@ -986,7 +965,6 @@ async function fetchSharedCatalog() {
       const payload = await res.json();
       if (requestVersion !== catalogStreamVersion) return;
       adminCatalog = payload.items || [];
-      adminAnnouncements = payload.announcements || [];
     }
   } catch {
     console.error("Failed to fetch catalog");
@@ -1268,7 +1246,6 @@ function startAutoSync() {
       if (isTyping) return;
       const prevCatalogJson = JSON.stringify(adminCatalog);
       await Promise.all([fetchUserData(), fetchSharedCatalog()]);
-      renderCustomerBroadcast();
       if (JSON.stringify(adminCatalog) !== prevCatalogJson) {
         renderVisitorCatalog();
       }
@@ -1462,7 +1439,7 @@ function logout(){
  stopCatalogStream();
  endVoiceCall();
  if (voicePeer) { voicePeer.destroy(); voicePeer = null; }
- currentEmail=""; authToken=""; isAdminUser=false; currentData={}; adminCustomers=[]; adminCatalog=[]; adminAnnouncements=[];
+ currentEmail=""; authToken=""; isAdminUser=false; currentData={}; adminCustomers=[]; adminCatalog=[];
  localStorage.removeItem("solocare_token");
  localStorage.removeItem("solocare_name");
  $("dashboard").style.display="none";
@@ -1518,7 +1495,6 @@ async function loadAdminOverview() {
     const payload = await res.json();
     adminCustomers = payload.customers || [];
     if (catalogVersion === catalogStreamVersion) adminCatalog = payload.catalog || [];
-    adminAnnouncements = payload.announcements || [];
     renderAdminAll();
   } catch {
     console.error("Failed to load admin overview");
@@ -1535,7 +1511,6 @@ function renderAdminAll() {
   $("admStatServices").textContent = totalServices;
   $("admStatMessages").textContent = totalMessages;
 
-  renderAdminBroadcasts();
   renderAdminCustomers();
   renderAdminCatalog();
   renderAdminOrders();
@@ -1543,68 +1518,6 @@ function renderAdminAll() {
   renderAdminCustomerSelect();
   renderAdminChat();
   renderAdminGps();
-}
-
-async function sendAdminBroadcast() {
-  if (!isAdminUser) return;
-  const title = $("broadcastTitle").value.trim() || "SOLOCARE Announcement";
-  const message = $("broadcastMessage").value.trim();
-  if (!message) { alert("Please enter a broadcast message."); return; }
-
-  const btn = $("broadcastBtn");
-  btn.disabled = true;
-  try {
-    const res = await fetch(`${API_URL}/api/admin/broadcast`, {
-      method: "POST",
-      headers: authHeaders(),
-      body: JSON.stringify({ title, message })
-    });
-    if (res.ok) {
-      const payload = await res.json();
-      adminAnnouncements = payload.announcements || [];
-      $("broadcastTitle").value = "";
-      $("broadcastMessage").value = "";
-      renderAdminBroadcasts();
-    }
-  } finally {
-    btn.disabled = false;
-  }
-}
-
-function renderAdminBroadcasts() {
-  const list = $("adminBroadcastList");
-  list.replaceChildren();
-  if (!adminAnnouncements.length) return;
-  adminAnnouncements.forEach((a, idx) => {
-    const div = document.createElement("div");
-    div.className = "item";
-
-    const info = document.createElement("div");
-    info.innerHTML = `<strong>${a.title}</strong><br><small style="color:var(--text-muted)">${a.message}${a.createdAt ? " · " + a.createdAt : ""}</small>`;
-
-    const delBtn = document.createElement("button");
-    delBtn.className = "action danger";
-    delBtn.textContent = "Delete";
-    delBtn.onclick = async () => {
-      try {
-        const res = await fetch(`${API_URL}/api/admin/delete-broadcast`, {
-          method: "POST",
-          headers: authHeaders(),
-          body: JSON.stringify({ index: idx })
-        });
-        if (res.ok) {
-          const payload = await res.json();
-          adminAnnouncements = payload.announcements || [];
-          renderAdminBroadcasts();
-        }
-      } catch {
-        console.error("Failed to delete announcement");
-      }
-    };
-
-    div.append(info, delBtn);
-    list.appendChild(div);
-  });
 }
 
 function previewAdminCatalogImage(event) {
@@ -2228,19 +2141,6 @@ function callTrustedContact() {
   window.location.href = "tel:" + encodeURIComponent(d.contactPhone.trim());
 }
 
-function renderCustomerBroadcast() {
-  const banner = $("customerBroadcastBanner");
-  if (!adminAnnouncements.length) {
-    banner.classList.add("hidden");
-    return;
-  }
-  const latest = adminAnnouncements[0];
-  $("custBroadcastTime").textContent = latest.createdAt ? `ANNOUNCEMENT · ${latest.createdAt}` : "ANNOUNCEMENT";
-  $("custBroadcastTitle").textContent = latest.title || "SOLOCARE Announcement";
-  $("custBroadcastBody").textContent = latest.message || "";
-  banner.classList.remove("hidden");
-}
-
 function renderVisitorCatalog() {
   const list = $("visitorCatalogList");
   list.replaceChildren();
@@ -2501,7 +2401,6 @@ function loadData(){
    $("locationResult").innerHTML = `Last saved location (±${accuracy || "?"}m):<br>Latitude: ${Number(lat).toFixed(6)} | Longitude: ${Number(lon).toFixed(6)}<br><a href="${link}" target="_blank" rel="noopener" style="color:#4F46E5;font-weight:700;">View on Google Maps</a>`;
    updateVisitorMap(lat, lon, accuracy || 20);
  }
- renderCustomerBroadcast();
  renderVisitorCatalog();
  renderOrders();
  renderServices();
