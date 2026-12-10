@@ -514,7 +514,8 @@ app.post('/api/delete-message', requireAuth, async (req, res) => {
     ) {
       return res.status(409).json({ message: 'Conversation changed. Please try again.' });
     }
-    if (!isAdmin && message.from !== 'user') {
+    const ownMessageType = isAdmin ? 'admin' : 'user';
+    if (message.from !== ownMessageType) {
       return res.status(403).json({ message: 'You can delete only your own messages.' });
     }
 

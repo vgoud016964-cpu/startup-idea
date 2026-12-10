@@ -848,7 +848,7 @@ footer { text-align: center; color: var(--text-muted); font-size: 13px; padding:
 "use strict";
 
 const $ = id => document.getElementById(id);
-const APP_BUILD_VERSION = "13";
+const APP_BUILD_VERSION = "14";
 let currentEmail = "";
 let authToken = "";
 let isAdminUser = false;
@@ -2040,13 +2040,16 @@ function renderAdminChat() {
     const text = document.createElement("span");
     text.className = "message-text";
     text.textContent = `${m.from === "admin" ? "Admin" : "Member"}: ${m.text}`;
-    const deleteBtn = document.createElement("button");
-    deleteBtn.type = "button";
-    deleteBtn.className = "message-delete";
-    deleteBtn.textContent = "Delete";
-    deleteBtn.setAttribute("aria-label", "Delete message for everyone");
-    deleteBtn.onclick = () => deleteChatMessage(index, email);
-    div.append(text, deleteBtn);
+    div.appendChild(text);
+    if (m.from === "admin") {
+      const deleteBtn = document.createElement("button");
+      deleteBtn.type = "button";
+      deleteBtn.className = "message-delete";
+      deleteBtn.textContent = "Delete";
+      deleteBtn.setAttribute("aria-label", "Delete your message for everyone");
+      deleteBtn.onclick = () => deleteChatMessage(index, email);
+      div.appendChild(deleteBtn);
+    }
     box.appendChild(div);
   });
   box.scrollTop = box.scrollHeight;
@@ -2058,7 +2061,8 @@ async function deleteChatMessage(index, customerEmail = "") {
     ? adminCustomers.find(customer => customer.email === customerEmail)?.messages || []
     : getData().messages;
   const message = messages[index];
-  if (!message || (!isAdmin && message.from !== "user")) return;
+  const ownMessageType = isAdmin ? "admin" : "user";
+  if (!message || message.from !== ownMessageType) return;
   if (!confirm("Delete this message for everyone?")) return;
 
   const body = { index, message };

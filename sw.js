@@ -1,4 +1,4 @@
-const CACHE_NAME = 'solocare-v13';
+const CACHE_NAME = 'solocare-v14';
 
 self.addEventListener('install', event => {
   event.waitUntil(
