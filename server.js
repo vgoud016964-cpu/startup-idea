@@ -479,6 +479,62 @@ app.post('/api/save-data', requireAuth, async (req, res) => {
   }
 });
 
+app.post('/api/delete-message', requireAuth, async (req, res) => {
+  try {
+    const isAdmin = isAdminEmail(req.user.email);
+    const customerEmail = String(req.body.customerEmail || '').toLowerCase().trim();
+    const email = isAdmin ? customerEmail : req.user.email;
+    const index = Number(req.body.index);
+    const expected = req.body.message;
+
+    if (isAdmin && !customerEmail) {
+      return res.status(400).json({ message: 'Select a customer conversation.' });
+    }
+    if (
+      !Number.isInteger(index) ||
+      index < 0 ||
+      !expected ||
+      typeof expected !== 'object'
+    ) {
+      return res.status(400).json({ message: 'Invalid message selection.' });
+    }
+
+    const record = await UserData.findOne({ email });
+    if (!record) return res.status(404).json({ message: 'Conversation not found.' });
+
+    const data = record.data || {};
+    const messages = Array.isArray(data.messages) ? data.messages : [];
+    const message = messages[index];
+    if (!message) return res.status(404).json({ message: 'Message not found.' });
+    if (
+      message.from !== expected.from ||
+      message.text !== expected.text ||
+      message.time !== expected.time ||
+      (expected.id && message.id !== expected.id)
+    ) {
+      return res.status(409).json({ message: 'Conversation changed. Please try again.' });
+    }
+    if (!isAdmin && message.from !== 'user') {
+      return res.status(403).json({ message: 'You can delete only your own messages.' });
+    }
+
+    messages.splice(index, 1);
+    data.messages = messages;
+    await UserData.findOneAndUpdate(
+      { email },
+      { data },
+      { upsert: true, new: true }
+    );
+    broadcastUserData(email, data);
+    broadcastAdminUpdate();
+
+    return res.status(200).json({ messages });
+  } catch (error) {
+    console.error(error);
+    return res.status(500).json({ message: 'Failed to delete message.' });
+  }
+});
+
 app.post('/api/remove-order', requireAuth, async (req, res) => {
   try {
     const index = Number(req.body.index);

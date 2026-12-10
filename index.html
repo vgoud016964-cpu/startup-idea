@@ -450,8 +450,11 @@ h1, h2, h3, .logo-text { font-family: 'Manrope', sans-serif; }
 }
 
 .chatbox { max-height: 280px; overflow-y: auto; display: flex; flex-direction: column; gap: 10px; padding: 16px; background: var(--bg-color); border: 1px solid var(--border); border-radius: 12px; margin-bottom: 12px; }
-.message { padding: 10px 14px; border-radius: 12px; background: var(--surface); border: 1px solid var(--border); max-width: 80%; font-size: 14px; }
+.message { padding: 10px 14px; border-radius: 12px; background: var(--surface); border: 1px solid var(--border); max-width: 80%; font-size: 14px; display: flex; align-items: center; gap: 8px; }
 .message.mine { align-self: flex-end; background: var(--primary-light); border-color: #C7D2FE; color: var(--text-main); }
+.message-text { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+.message-delete { padding: 2px 0; color: #B91C1C; font-size: 11px; white-space: nowrap; }
+.message-delete:hover { text-decoration: underline; }
 
 .status-pill { display: inline-block; padding: 4px 10px; border-radius: 999px; font-size: 12px; font-weight: 700; background: var(--primary-light); color: var(--primary); }
 .status-pill.done { background: #ECFDF5; color: #059669; }
@@ -845,7 +848,7 @@ footer { text-align: center; color: var(--text-muted); font-size: 13px; padding:
 "use strict";
 
 const $ = id => document.getElementById(id);
-const APP_BUILD_VERSION = "12";
+const APP_BUILD_VERSION = "13";
 let currentEmail = "";
 let authToken = "";
 let isAdminUser = false;
@@ -2031,13 +2034,61 @@ function renderAdminChat() {
     box.innerHTML = "<div class='message'>No messages with this customer yet.</div>";
     return;
   }
-  msgs.forEach(m => {
+  msgs.forEach((m, index) => {
     const div = document.createElement("div");
     div.className = "message " + (m.from === "admin" ? "mine" : "");
-    div.textContent = m.text;
+    const text = document.createElement("span");
+    text.className = "message-text";
+    text.textContent = `${m.from === "admin" ? "Admin" : "Member"}: ${m.text}`;
+    const deleteBtn = document.createElement("button");
+    deleteBtn.type = "button";
+    deleteBtn.className = "message-delete";
+    deleteBtn.textContent = "Delete";
+    deleteBtn.setAttribute("aria-label", "Delete message for everyone");
+    deleteBtn.onclick = () => deleteChatMessage(index, email);
+    div.append(text, deleteBtn);
     box.appendChild(div);
   });
   box.scrollTop = box.scrollHeight;
+}
+
+async function deleteChatMessage(index, customerEmail = "") {
+  const isAdmin = isAdminUser;
+  const messages = isAdmin
+    ? adminCustomers.find(customer => customer.email === customerEmail)?.messages || []
+    : getData().messages;
+  const message = messages[index];
+  if (!message || (!isAdmin && message.from !== "user")) return;
+  if (!confirm("Delete this message for everyone?")) return;
+
+  const body = { index, message };
+  if (isAdmin) body.customerEmail = customerEmail;
+
+  try {
+    const response = await fetch(`${API_URL}/api/delete-message`, {
+      method: "POST",
+      headers: authHeaders(),
+      body: JSON.stringify(body)
+    });
+    const payload = await response.json();
+    if (!response.ok) {
+      alert(payload.message || "Could not delete the message.");
+      return;
+    }
+
+    if (isAdmin) {
+      const customer = adminCustomers.find(entry => entry.email === customerEmail);
+      if (customer) customer.messages = payload.messages || [];
+      renderAdminAll();
+    } else {
+      currentData.messages = payload.messages || [];
+      renderChat();
+      updateCustomerStats();
+    }
+  } catch (error) {
+    console.error("Failed to delete chat message", error);
+    alert("Could not delete the message. Please try again.");
+  }
 }
 
 async function sendAdminMessage() {
@@ -2393,10 +2444,22 @@ function renderChat(){
   box.innerHTML = "<div class='message'>Send a message to Admin.</div>";
   return;
  }
- msgs.forEach(m => {
+ msgs.forEach((m, index) => {
   const div = document.createElement("div");
   div.className = "message " + (m.from === "user" ? "mine" : "");
-  div.textContent = (m.from === "admin" ? "Admin: " : "") + m.text;
+  const text = document.createElement("span");
+  text.className = "message-text";
+  text.textContent = `${m.from === "admin" ? "Admin" : "You"}: ${m.text}`;
+  div.appendChild(text);
+  if (m.from === "user") {
+   const deleteBtn = document.createElement("button");
+   deleteBtn.type = "button";
+   deleteBtn.className = "message-delete";
+   deleteBtn.textContent = "Delete";
+   deleteBtn.setAttribute("aria-label", "Delete message for everyone");
+   deleteBtn.onclick = () => deleteChatMessage(index);
+   div.appendChild(deleteBtn);
+  }
   box.appendChild(div);
  });
  box.scrollTop = box.scrollHeight;
