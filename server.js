@@ -4,10 +4,9 @@ import cors from 'cors';
 import bcrypt from 'bcryptjs';
 import jwt from 'jsonwebtoken';
 import multer from 'multer';
+import ImageKit, { toFile } from '@imagekit/nodejs';
 import webpush from 'web-push';
-import { randomUUID, timingSafeEqual } from 'node:crypto';
-import { mkdir, writeFile } from 'node:fs/promises';
-import path from 'node:path';
+import { timingSafeEqual } from 'node:crypto';
 
 const app = express();
 
@@ -79,23 +78,9 @@ app.use(
 
 app.use(express.json({ limit: '10mb' }));
 
-const UPLOAD_DIR = path.resolve(process.env.UPLOAD_DIR || path.join(process.cwd(), 'uploads'));
-const API_PUBLIC_URL = process.env.API_PUBLIC_URL || 'https://solocare-api.onrender.com';
-const IMAGE_EXTENSIONS = new Map([
-  ['image/jpeg', '.jpg'],
-  ['image/png', '.png'],
-  ['image/webp', '.webp'],
-  ['image/gif', '.gif'],
-  ['image/avif', '.avif'],
-]);
-
-app.use(
-  '/uploads',
-  express.static(UPLOAD_DIR, {
-    immutable: true,
-    maxAge: '1y',
-  })
-);
+const imagekit = process.env.IMAGEKIT_PRIVATE_KEY
+  ? new ImageKit({ privateKey: process.env.IMAGEKIT_PRIVATE_KEY })
+  : null;
 
 const vapidKeys =
   process.env.VAPID_PUBLIC_KEY && process.env.VAPID_PRIVATE_KEY
@@ -656,17 +641,18 @@ app.post(
       if (!req.file) {
         return res.status(400).json({ message: 'No image file provided.' });
       }
-      const extension = IMAGE_EXTENSIONS.get(req.file.mimetype);
-      if (!extension) {
-        return res.status(415).json({ message: 'Use a JPEG, PNG, WebP, GIF, or AVIF image.' });
+      if (!imagekit) {
+        return res.status(503).json({
+          message: 'Image upload is not configured. Set IMAGEKIT_PRIVATE_KEY on the backend.',
+        });
       }
 
-      await mkdir(UPLOAD_DIR, { recursive: true });
-      const fileName = `${randomUUID()}${extension}`;
-      await writeFile(path.join(UPLOAD_DIR, fileName), req.file.buffer, { flag: 'wx' });
-      return res.status(200).json({
-        url: `${API_PUBLIC_URL.replace(/\/+$/, '')}/uploads/${fileName}`,
+      const result = await imagekit.files.upload({
+        file: await toFile(req.file.buffer, req.file.originalname),
+        fileName: req.file.originalname,
+        folder: '/solocare_catalog',
       });
+      return res.status(200).json({ url: result.url });
     } catch (error) {
       console.error(error);
       return res.status(500).json({ message: 'Image upload failed.' });
