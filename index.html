@@ -572,7 +572,7 @@ footer { text-align: center; color: var(--text-muted); font-size: 13px; padding:
           Confirm password
         </span>
       </label>
-      <input id="regConfirm" type="password" placeholder="Repeat password" required>
+      <div class="password-wrap"><input id="regConfirm" type="password" placeholder="Repeat password" required><button class="eye" type="button" onclick="togglePassword('regConfirm',this)">Show</button></div>
     </div>
     <button class="primary" id="registerBtn" type="submit">Create Account →</button>
     <p class="switch">Already a member? <button type="button" onclick="showLogin()">Sign in</button></p>
